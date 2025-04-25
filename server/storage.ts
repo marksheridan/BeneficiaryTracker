@@ -265,22 +265,72 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Sanction operations
-  async createSanction(sanction: InsertSanction): Promise<Sanction> {
+  async createSanction(
+    sanction: InsertSanction & {
+      installmentCount?: number;
+      installmentDistribution?: "equal" | "custom";
+      installment1Amount?: number;
+      installment2Amount?: number;
+      installment3Amount?: number;
+    }
+  ): Promise<Sanction> {
+    // Extract installment details from the sanction data
+    const {
+      installmentCount = 3,
+      installmentDistribution = "equal",
+      installment1Amount,
+      installment2Amount,
+      installment3Amount,
+      ...sanctionData
+    } = sanction;
+    
     // Create the sanction first
-    const result = await db.insert(sanctions).values(sanction).returning();
+    const result = await db.insert(sanctions).values(sanctionData).returning();
     const newSanction = result[0];
     
     if (newSanction) {
-      // Calculate amount for each installment - divide equally among 3 installments
-      const baseAmount = Math.floor(newSanction.amount / 3);
-      const installmentAmounts = [baseAmount, baseAmount, baseAmount];
+      let installmentAmounts: number[] = [];
       
-      // Add any remainder to the last installment due to rounding
-      const remainder = newSanction.amount - (baseAmount * 3);
-      installmentAmounts[2] += remainder;
+      if (installmentDistribution === "equal") {
+        // Divide amount equally among the specified number of installments
+        const baseAmount = Math.floor(newSanction.amount / installmentCount);
+        installmentAmounts = Array(installmentCount).fill(baseAmount);
+        
+        // Add any remainder to the last installment due to rounding
+        const remainder = newSanction.amount - (baseAmount * installmentCount);
+        installmentAmounts[installmentCount - 1] += remainder;
+      } else if (installmentDistribution === "custom") {
+        // Use custom amounts provided
+        if (installmentCount >= 1 && installment1Amount !== undefined) {
+          installmentAmounts.push(installment1Amount);
+        }
+        if (installmentCount >= 2 && installment2Amount !== undefined) {
+          installmentAmounts.push(installment2Amount);
+        }
+        if (installmentCount >= 3 && installment3Amount !== undefined) {
+          installmentAmounts.push(installment3Amount);
+        }
+        
+        // If we didn't get enough custom amounts, fill the rest with equal division
+        const providedTotal = installmentAmounts.reduce((sum, amount) => sum + amount, 0);
+        const remainingTotal = newSanction.amount - providedTotal;
+        
+        if (remainingTotal > 0 && installmentAmounts.length < installmentCount) {
+          const remainingCount = installmentCount - installmentAmounts.length;
+          const remainingBaseAmount = Math.floor(remainingTotal / remainingCount);
+          
+          for (let i = 0; i < remainingCount - 1; i++) {
+            installmentAmounts.push(remainingBaseAmount);
+          }
+          
+          // Add the last installment with any rounding remainder
+          const remainingRemainder = remainingTotal - (remainingBaseAmount * (remainingCount - 1));
+          installmentAmounts.push(remainingBaseAmount + remainingRemainder);
+        }
+      }
       
-      // Create three installments automatically
-      for (let i = 0; i < 3; i++) {
+      // Create installments based on the calculated amounts
+      for (let i = 0; i < installmentAmounts.length; i++) {
         await db.insert(installments).values({
           sanctionId: newSanction.id,
           installmentNumber: i + 1,

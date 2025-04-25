@@ -39,6 +39,15 @@ const sanctionSchema = z.object({
   units: z.number().positive("Units must be greater than 0"),
   amount: z.number().positive("Amount must be greater than 0"),
   location: z.string().optional(),
+  
+  // Installment details
+  installmentCount: z.number().min(1, "At least one installment is required").max(3, "Maximum 3 installments allowed").default(3),
+  installmentDistribution: z.enum(["equal", "custom"]).default("equal"),
+  
+  // Custom installment amounts (optional, used only when installmentDistribution is "custom")
+  installment1Amount: z.number().optional(),
+  installment2Amount: z.number().optional(),
+  installment3Amount: z.number().optional(),
 });
 
 type SanctionFormValues = z.infer<typeof sanctionSchema>;
@@ -57,6 +66,8 @@ export function SanctionForm({
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [beneficiariesWithOngoingSanctions, setBeneficiariesWithOngoingSanctions] = useState<number[]>([]);
+  const [distributionType, setDistributionType] = useState<"equal" | "custom">("equal");
+  const [installmentCount, setInstallmentCount] = useState(3);
   
   // Fetch all beneficiaries
   const { data: beneficiaries, isLoading: isBeneficiariesLoading } = useQuery<{data: Beneficiary[]}>({
@@ -115,6 +126,13 @@ export function SanctionForm({
       units: sanctionToEdit?.units || 1,
       amount: sanctionToEdit?.amount || 0,
       location: sanctionToEdit?.location || "",
+      
+      // Installment defaults
+      installmentCount: 3,
+      installmentDistribution: "equal",
+      installment1Amount: 0,
+      installment2Amount: 0,
+      installment3Amount: 0,
     },
   });
 
@@ -218,6 +236,34 @@ export function SanctionForm({
 
   const onSubmit = (data: SanctionFormValues) => {
     setIsSubmitting(true);
+    
+    // Validate custom installment amounts
+    if (!sanctionToEdit && data.installmentDistribution === "custom") {
+      const totalAmount = data.amount;
+      let installmentSum = 0;
+      
+      if (data.installmentCount >= 1) {
+        installmentSum += data.installment1Amount || 0;
+      }
+      if (data.installmentCount >= 2) {
+        installmentSum += data.installment2Amount || 0;
+      }
+      if (data.installmentCount >= 3) {
+        installmentSum += data.installment3Amount || 0;
+      }
+      
+      // Check if custom installment amounts sum up correctly
+      if (Math.abs(totalAmount - installmentSum) > 0.01) {
+        toast({
+          title: "Validation Error",
+          description: `The sum of installment amounts (${installmentSum}) must equal the total sanction amount (${totalAmount})`,
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+    }
+    
     if (sanctionToEdit) {
       updateMutation.mutate(data);
     } else {
@@ -340,7 +386,27 @@ export function SanctionForm({
                           min="0"
                           step="0.01"
                           {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                          onChange={(e) => {
+                            const newAmount = parseFloat(e.target.value || "0");
+                            field.onChange(newAmount);
+                            
+                            // If equal distribution is selected, update the installment amounts
+                            if (distributionType === "equal" && !sanctionToEdit && newAmount > 0) {
+                              const count = form.getValues("installmentCount");
+                              const baseAmount = Math.floor(newAmount / count);
+                              const remainder = newAmount - (baseAmount * count);
+                              
+                              if (count >= 1) {
+                                form.setValue("installment1Amount", baseAmount + (count === 1 ? remainder : 0));
+                              }
+                              if (count >= 2) {
+                                form.setValue("installment2Amount", baseAmount + (count === 2 ? remainder : 0));
+                              }
+                              if (count >= 3) {
+                                form.setValue("installment3Amount", baseAmount + (count === 3 ? remainder : 0));
+                              }
+                            }
+                          }}
                         />
                       </FormControl>
                       <FormMessage />
@@ -362,6 +428,182 @@ export function SanctionForm({
                   </FormItem>
                 )}
               />
+              
+              {!sanctionToEdit && (
+                <>
+                  <div className="border-t pt-4">
+                    <h3 className="text-lg font-medium mb-4">Installment Details</h3>
+                    
+                    <FormField
+                      control={form.control}
+                      name="installmentCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Number of Installments</FormLabel>
+                          <Select
+                            onValueChange={(value) => {
+                              const count = parseInt(value);
+                              field.onChange(count);
+                              setInstallmentCount(count);
+                              
+                              // Recalculate installment amounts when count changes
+                              const distribution = form.getValues("installmentDistribution");
+                              if (distribution === "equal") {
+                                const totalAmount = form.getValues("amount");
+                                const baseAmount = Math.floor(totalAmount / count);
+                                const remainder = totalAmount - (baseAmount * count);
+                                
+                                if (count >= 1) {
+                                  form.setValue("installment1Amount", baseAmount + (count === 1 ? remainder : 0));
+                                }
+                                if (count >= 2) {
+                                  form.setValue("installment2Amount", baseAmount + (count === 2 ? remainder : 0));
+                                }
+                                if (count >= 3) {
+                                  form.setValue("installment3Amount", baseAmount + (count === 3 ? remainder : 0));
+                                }
+                              }
+                            }}
+                            defaultValue={field.value.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select number of installments" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="1">1 Installment</SelectItem>
+                              <SelectItem value="2">2 Installments</SelectItem>
+                              <SelectItem value="3">3 Installments</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="installmentDistribution"
+                      render={({ field }) => (
+                        <FormItem className="mt-4">
+                          <FormLabel>Distribution Type</FormLabel>
+                          <Select
+                            onValueChange={(value) => {
+                              field.onChange(value);
+                              setDistributionType(value as "equal" | "custom");
+                              
+                              // If switching to equal distribution, calculate equal installment amounts
+                              if (value === "equal") {
+                                const totalAmount = form.getValues("amount");
+                                const count = form.getValues("installmentCount");
+                                const baseAmount = Math.floor(totalAmount / count);
+                                const remainder = totalAmount - (baseAmount * count);
+                                
+                                if (count >= 1) {
+                                  form.setValue("installment1Amount", baseAmount + (count === 1 ? remainder : 0));
+                                }
+                                if (count >= 2) {
+                                  form.setValue("installment2Amount", baseAmount + (count === 2 ? remainder : 0));
+                                }
+                                if (count >= 3) {
+                                  form.setValue("installment3Amount", baseAmount + (count === 3 ? remainder : 0));
+                                }
+                              }
+                            }}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select distribution type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="equal">Equal Distribution</SelectItem>
+                              <SelectItem value="custom">Custom Distribution</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    {distributionType === "custom" && (
+                      <div className="space-y-4 mt-4">
+                        <div className="text-sm text-muted-foreground mb-2">
+                          Enter custom amounts for each installment
+                        </div>
+                        
+                        <div className={`grid ${installmentCount === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-4`}>
+                          <FormField
+                            control={form.control}
+                            name="installment1Amount"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Installment 1 Amount</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    {...field}
+                                    onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {installmentCount >= 2 && (
+                            <FormField
+                              control={form.control}
+                              name="installment2Amount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Installment 2 Amount</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      {...field}
+                                      onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          
+                          {installmentCount >= 3 && (
+                            <FormField
+                              control={form.control}
+                              name="installment3Amount"
+                              render={({ field }) => (
+                                <FormItem className={installmentCount === 3 ? "col-span-2" : ""}>
+                                  <FormLabel>Installment 3 Amount</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      {...field}
+                                      onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
 
               <DialogFooter>
                 <Button
