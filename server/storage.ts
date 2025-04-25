@@ -266,8 +266,33 @@ export class DatabaseStorage implements IStorage {
 
   // Sanction operations
   async createSanction(sanction: InsertSanction): Promise<Sanction> {
+    // Create the sanction first
     const result = await db.insert(sanctions).values(sanction).returning();
-    return result[0];
+    const newSanction = result[0];
+    
+    if (newSanction) {
+      // Calculate amount for each installment - divide equally among 3 installments
+      const baseAmount = Math.floor(newSanction.amount / 3);
+      const installmentAmounts = [baseAmount, baseAmount, baseAmount];
+      
+      // Add any remainder to the last installment due to rounding
+      const remainder = newSanction.amount - (baseAmount * 3);
+      installmentAmounts[2] += remainder;
+      
+      // Create three installments automatically
+      for (let i = 0; i < 3; i++) {
+        await db.insert(installments).values({
+          sanctionId: newSanction.id,
+          installmentNumber: i + 1,
+          amount: installmentAmounts[i],
+          releaseDate: new Date().toISOString(),
+          releasedById: newSanction.sanctionedById,
+          status: "pending"
+        });
+      }
+    }
+    
+    return newSanction;
   }
 
   async getSanction(id: number): Promise<Sanction | undefined> {

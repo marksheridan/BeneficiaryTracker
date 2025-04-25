@@ -2,7 +2,6 @@ import { useState } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { SanctionsTable } from "@/components/sanctions/sanctions-table";
 import { SanctionForm } from "@/components/sanctions/sanction-form";
-import { InstallmentForm } from "@/components/sanctions/installment-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Plus } from "lucide-react";
@@ -10,9 +9,7 @@ import { Sanction } from "@shared/schema";
 
 export default function SanctionsPage() {
   const [isSanctionFormOpen, setIsSanctionFormOpen] = useState(false);
-  const [isInstallmentFormOpen, setIsInstallmentFormOpen] = useState(false);
   const [sanctionToEdit, setSanctionToEdit] = useState<Sanction | undefined>(undefined);
-  const [sanctionForInstallment, setSanctionForInstallment] = useState<Sanction | undefined>(undefined);
 
   const handleAddSanction = () => {
     setSanctionToEdit(undefined);
@@ -24,19 +21,15 @@ export default function SanctionsPage() {
     setIsSanctionFormOpen(true);
   };
 
+  // We don't need to add installments manually anymore as they're created automatically
   const handleAddInstallment = (sanction: Sanction) => {
-    setSanctionForInstallment(sanction);
-    setIsInstallmentFormOpen(true);
+    // This is now a no-op but we keep it to maintain the interface
+    console.log('Installments are created automatically');
   };
 
   const handleCloseSanctionForm = () => {
     setIsSanctionFormOpen(false);
     setSanctionToEdit(undefined);
-  };
-
-  const handleCloseInstallmentForm = () => {
-    setIsInstallmentFormOpen(false);
-    setSanctionForInstallment(undefined);
   };
 
   return (
