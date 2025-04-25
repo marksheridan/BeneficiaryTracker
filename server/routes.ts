@@ -16,7 +16,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
   // Middleware to check if user is authenticated
-  const isAuthenticated = (req, res, next) => {
+  const isAuthenticated = (req: Express.Request, res: Express.Response, next: Express.NextFunction) => {
     if (req.isAuthenticated()) {
       return next();
     }
@@ -342,8 +342,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/sanctions/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      console.log("Updating sanction: ", id);
-      console.log("Request body: ", JSON.stringify(req.body));
       
       // Create a custom validator that allows our custom installment fields
       const extendedSanctionSchema = insertSanctionSchema.partial().extend({
@@ -353,7 +351,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       const validated = extendedSanctionSchema.parse(req.body);
-      console.log("Validated data: ", JSON.stringify(validated));
       
       const sanction = await storage.updateSanction(id, validated);
       
@@ -364,7 +361,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(sanction);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        console.error("Zod validation error:", error.errors);
         return res.status(400).json({ errors: error.errors });
       }
       console.error("Error updating sanction:", error);

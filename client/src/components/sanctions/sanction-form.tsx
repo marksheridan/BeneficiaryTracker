@@ -224,9 +224,6 @@ export function SanctionForm({
   // Update mutation
   const updateMutation = useMutation({
     mutationFn: async (data: SanctionFormValues) => {
-      // Debug the data being sent
-      console.log("Update Sanction Data:", JSON.stringify(data, null, 2));
-      
       const res = await apiRequest(
         "PUT",
         `/api/sanctions/${sanctionToEdit?.id}`,
