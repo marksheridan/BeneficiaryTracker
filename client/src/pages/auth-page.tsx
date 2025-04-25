@@ -69,7 +69,12 @@ export default function AuthPage() {
   };
 
   const onRegisterSubmit = (data: RegisterFormValues) => {
-    registerMutation.mutate(data);
+    registerMutation.mutate(data, {
+      onSuccess: () => {
+        // After successful registration, switch to login tab
+        setActiveTab("login");
+      }
+    });
   };
 
   // Redirect if user is logged in

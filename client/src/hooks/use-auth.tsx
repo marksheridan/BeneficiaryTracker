@@ -44,6 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return await res.json();
     },
     onSuccess: (userData: User) => {
+      // Check if user is active
+      if (userData.status === 'inactive') {
+        queryClient.setQueryData(["/api/user"], null);
+        toast({
+          title: "Account not activated",
+          description: "Your account is inactive. Please contact your administrator for activation.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // User is active, proceed with login
       queryClient.setQueryData(["/api/user"], userData);
       toast({
         title: "Login successful",
@@ -64,12 +76,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await apiRequest("POST", "/api/register", userData);
       return await res.json();
     },
-    onSuccess: (userData: User) => {
-      queryClient.setQueryData(["/api/user"], userData);
+    onSuccess: (response: any) => {
+      // Don't set user data - instead show message and let them log in
+      // This way they go through the login process which checks status
       toast({
         title: "Registration successful",
-        description: `Welcome, ${userData.fullName}!`,
+        description: response.message || "Your account has been created. Please log in.",
       });
+      
+      // Reset the user query data to ensure they're not falsely logged in
+      queryClient.setQueryData(["/api/user"], null);
     },
     onError: (error: Error) => {
       toast({

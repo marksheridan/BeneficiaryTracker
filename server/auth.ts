@@ -68,11 +68,8 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Invalid username or password" });
         }
         
-        // Then check if user is active
-        if (user.status !== 'active') {
-          return done(null, false, { message: "Your account is inactive. Please contact an administrator." });
-        }
-        
+        // User exists and password is correct, allow login
+        // The client-side will check for inactive status and show an appropriate message
         return done(null, user);
       } catch (err) {
         return done(err);
@@ -101,19 +98,15 @@ export function setupAuth(app: Express) {
       }
 
       // Determine user status:
-      // 1. If admin is creating a user, they can set status directly
-      // 2. If it's a normal registration and the role is 'admin', make it active
-      // 3. Otherwise, for staff users, default to inactive and require admin approval
+      // 1. If an admin is creating a user, they can specify the status
+      // 2. All self-registrations (not admin creating) should be inactive by default
       let userStatus = 'inactive';
       
       if (isAdminRequest && req.body.status) {
         // Admin is creating a user and specified a status
         userStatus = req.body.status;
-      } else if (req.body.role === 'admin') {
-        // Admin accounts should always be active by default
-        userStatus = 'active';
       }
-      // else: default status 'inactive' for staff users
+      // All other registrations default to 'inactive'
       
       const user = await storage.createUser({
         ...req.body,
@@ -124,16 +117,14 @@ export function setupAuth(app: Express) {
       // Remove password from response
       const { password, ...userWithoutPassword } = user;
 
-      // Only log in the new user if it's not an admin creating another user
-      if (!isAdminRequest) {
-        req.login(user, (err: any) => {
-          if (err) return next(err);
-          res.status(201).json(userWithoutPassword);
-        });
-      } else {
-        // For admin creating a user, just return the created user without logging in
-        res.status(201).json(userWithoutPassword);
-      }
+      // We no longer automatically log in new users upon registration
+      // Instead, we return the user object with status
+      res.status(201).json({
+        ...userWithoutPassword,
+        message: userStatus === 'inactive' ? 
+          "Account created. Please contact an administrator to activate your account." : 
+          "Account created successfully."
+      });
     } catch (err: any) {
       next(err);
     }
