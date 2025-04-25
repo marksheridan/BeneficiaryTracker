@@ -1,0 +1,315 @@
+import { db } from "./index";
+import { hashPassword } from "../server/auth";
+import {
+  users,
+  beneficiaries,
+  schemeComponents,
+  schemeSubComponents,
+  sanctions,
+  installments,
+} from "@shared/schema";
+
+async function seed() {
+  try {
+    console.log("Seeding database...");
+
+    // Check if we already have users
+    const existingUsers = await db.select().from(users);
+    if (existingUsers.length === 0) {
+      console.log("Seeding users...");
+      const adminPassword = await hashPassword("admin123");
+
+      // Create admin user
+      const [admin] = await db
+        .insert(users)
+        .values({
+          username: "admin",
+          password: adminPassword,
+          fullName: "Administrator",
+          role: "admin",
+        })
+        .returning();
+
+      // Create additional users
+      const staffPassword = await hashPassword("staff123");
+      await db.insert(users).values([
+        {
+          username: "amit",
+          password: staffPassword,
+          fullName: "Amit Sharma",
+          role: "staff",
+        },
+        {
+          username: "vikram",
+          password: staffPassword,
+          fullName: "Vikram Singh",
+          role: "staff",
+        },
+      ]);
+
+      console.log("Users seeded successfully.");
+      
+      // Seed scheme components
+      console.log("Seeding scheme components...");
+      const [sanitation] = await db
+        .insert(schemeComponents)
+        .values({
+          name: "Sanitation",
+          description: "Schemes related to sanitation and hygiene",
+        })
+        .returning();
+
+      const [waterSupply] = await db
+        .insert(schemeComponents)
+        .values({
+          name: "Water Supply",
+          description: "Schemes related to water supply",
+        })
+        .returning();
+
+      const [housing] = await db
+        .insert(schemeComponents)
+        .values({
+          name: "Housing",
+          description: "Schemes related to housing infrastructure",
+        })
+        .returning();
+
+      const [education] = await db
+        .insert(schemeComponents)
+        .values({
+          name: "Education",
+          description: "Schemes related to education",
+        })
+        .returning();
+
+      console.log("Scheme components seeded successfully.");
+
+      // Seed scheme sub-components
+      console.log("Seeding scheme sub-components...");
+      const [publicSanitation] = await db
+        .insert(schemeSubComponents)
+        .values({
+          componentId: sanitation.id,
+          name: "Public Sanitation",
+          description: "Public sanitation facilities",
+        })
+        .returning();
+
+      const [domesticLatrines] = await db
+        .insert(schemeSubComponents)
+        .values({
+          componentId: sanitation.id,
+          name: "Domestic Sanitary Latrines",
+          description: "Home sanitation facilities",
+        })
+        .returning();
+
+      await db.insert(schemeSubComponents).values({
+        componentId: sanitation.id,
+        name: "Community Toilet Complexes",
+        description: "Shared sanitation facilities",
+      });
+
+      const [handPumps] = await db
+        .insert(schemeSubComponents)
+        .values({
+          componentId: waterSupply.id,
+          name: "Hand Pumps",
+          description: "Manual water pumps",
+        })
+        .returning();
+
+      await db.insert(schemeSubComponents).values({
+        componentId: waterSupply.id,
+        name: "Piped Water Supply",
+        description: "Water distribution through pipes",
+      });
+
+      await db.insert(schemeSubComponents).values([
+        {
+          componentId: housing.id,
+          name: "Rural Housing",
+          description: "Housing in rural areas",
+        },
+        {
+          componentId: housing.id,
+          name: "Urban Housing",
+          description: "Housing in urban areas",
+        },
+        {
+          componentId: education.id,
+          name: "School Infrastructure",
+          description: "Building and improving schools",
+        },
+        {
+          componentId: education.id,
+          name: "Educational Materials",
+          description: "Books and learning resources",
+        },
+      ]);
+
+      console.log("Scheme sub-components seeded successfully.");
+
+      // Seed beneficiaries
+      console.log("Seeding beneficiaries...");
+      const [rajesh] = await db
+        .insert(beneficiaries)
+        .values({
+          firstName: "Rajesh",
+          lastName: "Kumar",
+          dob: new Date("1991-05-12"),
+          houseId: "HOUSE-2023-0001",
+          bankAccount: "XXXX-XXXX-1234",
+          pincode: "800001",
+          district: "Patna",
+        })
+        .returning();
+
+      const [priya] = await db
+        .insert(beneficiaries)
+        .values({
+          firstName: "Priya",
+          lastName: "Singh",
+          dob: new Date("1995-08-28"),
+          houseId: "HOUSE-2023-0002",
+          bankAccount: "XXXX-XXXX-5678",
+          pincode: "110001",
+          district: "Delhi",
+        })
+        .returning();
+
+      await db.insert(beneficiaries).values([
+        {
+          firstName: "Mohammed",
+          lastName: "Ali",
+          dob: new Date("1988-03-15"),
+          houseId: "HOUSE-2023-0003",
+          bankAccount: "XXXX-XXXX-9012",
+          pincode: "400001",
+          district: "Mumbai",
+        },
+        {
+          firstName: "Sunita",
+          lastName: "Devi",
+          dob: new Date("1993-11-22"),
+          houseId: "HOUSE-2023-0004",
+          bankAccount: "XXXX-XXXX-3456",
+          pincode: "500001",
+          district: "Hyderabad",
+        },
+        {
+          firstName: "Arun",
+          lastName: "Sharma",
+          dob: new Date("1985-06-10"),
+          houseId: "HOUSE-2023-0005",
+          bankAccount: "XXXX-XXXX-7890",
+          pincode: "600001",
+          district: "Chennai",
+        },
+      ]);
+
+      console.log("Beneficiaries seeded successfully.");
+
+      // Seed sanctions
+      console.log("Seeding sanctions...");
+      const [sanction1] = await db
+        .insert(sanctions)
+        .values({
+          beneficiaryId: rajesh.id,
+          schemeSubComponentId: domesticLatrines.id,
+          units: 1,
+          amount: 12000,
+          status: "ongoing",
+          location: "Patna",
+          sanctionedById: admin.id,
+        })
+        .returning();
+
+      const [sanction2] = await db
+        .insert(sanctions)
+        .values({
+          beneficiaryId: priya.id,
+          schemeSubComponentId: publicSanitation.id,
+          units: 1,
+          amount: 45000,
+          status: "completed",
+          location: "Delhi",
+          sanctionedById: admin.id,
+        })
+        .returning();
+
+      const [sanction3] = await db
+        .insert(sanctions)
+        .values({
+          beneficiaryId: rajesh.id,
+          schemeSubComponentId: handPumps.id,
+          units: 1,
+          amount: 18500,
+          status: "ongoing",
+          location: "Patna",
+          sanctionedById: admin.id,
+        })
+        .returning();
+
+      console.log("Sanctions seeded successfully.");
+
+      // Seed installments
+      console.log("Seeding installments...");
+      await db.insert(installments).values([
+        {
+          sanctionId: sanction1.id,
+          installmentNumber: 1,
+          amount: 4000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-06-05"),
+        },
+        {
+          sanctionId: sanction1.id,
+          installmentNumber: 2,
+          amount: 4000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-07-10"),
+        },
+        {
+          sanctionId: sanction2.id,
+          installmentNumber: 1,
+          amount: 15000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-05-15"),
+        },
+        {
+          sanctionId: sanction2.id,
+          installmentNumber: 2,
+          amount: 15000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-06-20"),
+        },
+        {
+          sanctionId: sanction2.id,
+          installmentNumber: 3,
+          amount: 15000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-07-25"),
+        },
+        {
+          sanctionId: sanction3.id,
+          installmentNumber: 1,
+          amount: 6000,
+          releasedById: admin.id,
+          releaseDate: new Date("2023-06-10"),
+        },
+      ]);
+
+      console.log("Installments seeded successfully.");
+    } else {
+      console.log("Database already seeded. Skipping seed process.");
+    }
+
+    console.log("Seed completed successfully!");
+  } catch (error) {
+    console.error("Error seeding database:", error);
+  }
+}
+
+seed();

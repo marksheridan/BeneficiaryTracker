@@ -1,0 +1,409 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth } from "./auth";
+import { z } from "zod";
+import { 
+  insertBeneficiarySchema,
+  insertSchemeComponentSchema,
+  insertSchemeSubComponentSchema,
+  insertSanctionSchema,
+  insertInstallmentSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication routes
+  setupAuth(app);
+
+  // Middleware to check if user is authenticated
+  const isAuthenticated = (req, res, next) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
+    res.status(401).json({ message: "Not authenticated" });
+  };
+
+  // API Routes
+  // Beneficiaries
+  app.get("/api/beneficiaries", isAuthenticated, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search as string;
+      
+      const result = await storage.getAllBeneficiaries(page, limit, search);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching beneficiaries:", error);
+      res.status(500).json({ message: "Failed to fetch beneficiaries" });
+    }
+  });
+
+  app.get("/api/beneficiaries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const beneficiary = await storage.getBeneficiary(id);
+      
+      if (!beneficiary) {
+        return res.status(404).json({ message: "Beneficiary not found" });
+      }
+      
+      res.json(beneficiary);
+    } catch (error) {
+      console.error("Error fetching beneficiary:", error);
+      res.status(500).json({ message: "Failed to fetch beneficiary" });
+    }
+  });
+
+  app.post("/api/beneficiaries", isAuthenticated, async (req, res) => {
+    try {
+      const validated = insertBeneficiarySchema.parse(req.body);
+      const beneficiary = await storage.createBeneficiary(validated);
+      
+      res.status(201).json(beneficiary);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating beneficiary:", error);
+      res.status(500).json({ message: "Failed to create beneficiary" });
+    }
+  });
+
+  app.put("/api/beneficiaries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validated = insertBeneficiarySchema.partial().parse(req.body);
+      
+      const beneficiary = await storage.updateBeneficiary(id, validated);
+      
+      if (!beneficiary) {
+        return res.status(404).json({ message: "Beneficiary not found" });
+      }
+      
+      res.json(beneficiary);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error updating beneficiary:", error);
+      res.status(500).json({ message: "Failed to update beneficiary" });
+    }
+  });
+
+  app.delete("/api/beneficiaries/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteBeneficiary(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Beneficiary not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting beneficiary:", error);
+      res.status(500).json({ message: "Failed to delete beneficiary" });
+    }
+  });
+
+  // Scheme Components
+  app.get("/api/scheme-components", isAuthenticated, async (req, res) => {
+    try {
+      const components = await storage.getAllSchemeComponents();
+      res.json(components);
+    } catch (error) {
+      console.error("Error fetching scheme components:", error);
+      res.status(500).json({ message: "Failed to fetch scheme components" });
+    }
+  });
+
+  app.post("/api/scheme-components", isAuthenticated, async (req, res) => {
+    try {
+      const validated = insertSchemeComponentSchema.parse(req.body);
+      const component = await storage.createSchemeComponent(validated);
+      
+      res.status(201).json(component);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating scheme component:", error);
+      res.status(500).json({ message: "Failed to create scheme component" });
+    }
+  });
+
+  app.put("/api/scheme-components/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validated = insertSchemeComponentSchema.partial().parse(req.body);
+      
+      const component = await storage.updateSchemeComponent(id, validated);
+      
+      if (!component) {
+        return res.status(404).json({ message: "Scheme component not found" });
+      }
+      
+      res.json(component);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error updating scheme component:", error);
+      res.status(500).json({ message: "Failed to update scheme component" });
+    }
+  });
+
+  app.delete("/api/scheme-components/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteSchemeComponent(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Scheme component not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting scheme component:", error);
+      res.status(500).json({ message: "Failed to delete scheme component" });
+    }
+  });
+
+  // Scheme Sub-Components
+  app.get("/api/scheme-sub-components", isAuthenticated, async (req, res) => {
+    try {
+      const componentId = req.query.componentId ? parseInt(req.query.componentId as string) : undefined;
+      const subComponents = await storage.getAllSchemeSubComponents(componentId);
+      res.json(subComponents);
+    } catch (error) {
+      console.error("Error fetching scheme sub-components:", error);
+      res.status(500).json({ message: "Failed to fetch scheme sub-components" });
+    }
+  });
+
+  app.post("/api/scheme-sub-components", isAuthenticated, async (req, res) => {
+    try {
+      const validated = insertSchemeSubComponentSchema.parse(req.body);
+      const subComponent = await storage.createSchemeSubComponent(validated);
+      
+      res.status(201).json(subComponent);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating scheme sub-component:", error);
+      res.status(500).json({ message: "Failed to create scheme sub-component" });
+    }
+  });
+
+  app.put("/api/scheme-sub-components/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validated = insertSchemeSubComponentSchema.partial().parse(req.body);
+      
+      const subComponent = await storage.updateSchemeSubComponent(id, validated);
+      
+      if (!subComponent) {
+        return res.status(404).json({ message: "Scheme sub-component not found" });
+      }
+      
+      res.json(subComponent);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error updating scheme sub-component:", error);
+      res.status(500).json({ message: "Failed to update scheme sub-component" });
+    }
+  });
+
+  app.delete("/api/scheme-sub-components/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteSchemeSubComponent(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Scheme sub-component not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting scheme sub-component:", error);
+      res.status(500).json({ message: "Failed to delete scheme sub-component" });
+    }
+  });
+
+  // Sanctions
+  app.get("/api/sanctions", isAuthenticated, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const status = req.query.status as string;
+      
+      const result = await storage.getAllSanctions(page, limit, status);
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching sanctions:", error);
+      res.status(500).json({ message: "Failed to fetch sanctions" });
+    }
+  });
+
+  app.get("/api/sanctions/recent", isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 5;
+      const sanctions = await storage.getRecentSanctions(limit);
+      res.json(sanctions);
+    } catch (error) {
+      console.error("Error fetching recent sanctions:", error);
+      res.status(500).json({ message: "Failed to fetch recent sanctions" });
+    }
+  });
+
+  app.get("/api/sanctions/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const sanction = await storage.getSanction(id);
+      
+      if (!sanction) {
+        return res.status(404).json({ message: "Sanction not found" });
+      }
+      
+      res.json(sanction);
+    } catch (error) {
+      console.error("Error fetching sanction:", error);
+      res.status(500).json({ message: "Failed to fetch sanction" });
+    }
+  });
+
+  app.post("/api/sanctions", isAuthenticated, async (req, res) => {
+    try {
+      const validated = insertSanctionSchema.parse({
+        ...req.body,
+        sanctionedById: req.user.id,
+      });
+      
+      const sanction = await storage.createSanction(validated);
+      
+      res.status(201).json(sanction);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating sanction:", error);
+      res.status(500).json({ message: "Failed to create sanction" });
+    }
+  });
+
+  app.put("/api/sanctions/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validated = insertSanctionSchema.partial().parse(req.body);
+      
+      const sanction = await storage.updateSanction(id, validated);
+      
+      if (!sanction) {
+        return res.status(404).json({ message: "Sanction not found" });
+      }
+      
+      res.json(sanction);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error updating sanction:", error);
+      res.status(500).json({ message: "Failed to update sanction" });
+    }
+  });
+
+  app.delete("/api/sanctions/:id", isAuthenticated, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteSanction(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Sanction not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting sanction:", error);
+      res.status(500).json({ message: "Failed to delete sanction" });
+    }
+  });
+
+  // Installments
+  app.get("/api/sanctions/:sanctionId/installments", isAuthenticated, async (req, res) => {
+    try {
+      const sanctionId = parseInt(req.params.sanctionId);
+      const installments = await storage.getSanctionInstallments(sanctionId);
+      res.json(installments);
+    } catch (error) {
+      console.error("Error fetching installments:", error);
+      res.status(500).json({ message: "Failed to fetch installments" });
+    }
+  });
+
+  app.post("/api/installments", isAuthenticated, async (req, res) => {
+    try {
+      const validated = insertInstallmentSchema.parse({
+        ...req.body,
+        releasedById: req.user.id,
+      });
+      
+      const installment = await storage.createInstallment(validated);
+      
+      res.status(201).json(installment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error creating installment:", error);
+      res.status(500).json({ message: "Failed to create installment" });
+    }
+  });
+
+  // Dashboard Stats
+  app.get("/api/dashboard/stats", isAuthenticated, async (req, res) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  app.get("/api/dashboard/scheme-distribution", isAuthenticated, async (req, res) => {
+    try {
+      const distribution = await storage.getSchemeDistribution();
+      res.json(distribution);
+    } catch (error) {
+      console.error("Error fetching scheme distribution:", error);
+      res.status(500).json({ message: "Failed to fetch scheme distribution" });
+    }
+  });
+
+  // Users
+  app.get("/api/users", isAuthenticated, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      
+      // Remove passwords from response
+      const usersWithoutPasswords = users.map(user => {
+        const { password, ...userWithoutPassword } = user;
+        return userWithoutPassword;
+      });
+      
+      res.json(usersWithoutPasswords);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
