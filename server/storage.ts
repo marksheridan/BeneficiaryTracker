@@ -112,7 +112,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllUsers(): Promise<User[]> {
-    return await db.select().from(users).orderBy(users.fullName);
+    // Return users ordered by ID in descending order to show newest users first
+    return await db.select().from(users).orderBy(desc(users.id));
   }
   
   async updateUser(id: number, userData: Partial<InsertUser>): Promise<User> {

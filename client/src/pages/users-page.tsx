@@ -43,8 +43,10 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: users, isLoading } = useQuery<User[]>({
+  // Setup query with refetch capability and staleTime: 0 to always fetch fresh data
+  const { data: users, isLoading, refetch } = useQuery<User[]>({
     queryKey: ["/api/users"],
+    staleTime: 0, // Always consider data stale, forcing a refresh on mount
   });
 
   // Setup create form
@@ -263,9 +265,14 @@ export default function UsersPage() {
             <CardTitle>Users</CardTitle>
             <CardDescription>Manage user accounts for staff members.</CardDescription>
           </div>
-          <Button onClick={handleAddUser} className="mt-4 sm:mt-0" size="sm">
-            <Plus className="h-4 w-4 mr-2" /> Add User
-          </Button>
+          <div className="flex gap-2 mt-4 sm:mt-0">
+            <Button onClick={() => refetch()} variant="outline" size="sm" title="Refresh user list">
+              <Loader2 className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
+            <Button onClick={handleAddUser} size="sm">
+              <Plus className="h-4 w-4 mr-2" /> Add User
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
