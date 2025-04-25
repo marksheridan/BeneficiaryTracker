@@ -74,6 +74,7 @@ export default function UsersPage() {
       editForm.reset({
         fullName: selectedUser.fullName,
         role: selectedUser.role,
+        status: selectedUser.status,
         password: "", // Don't prefill password
       });
     }
@@ -175,9 +176,51 @@ export default function UsersPage() {
     editForm.reset({
       fullName: user.fullName,
       role: user.role,
+      status: user.status,
       password: "", // Don't prefill password
     });
     setIsEditModalOpen(true);
+  };
+  
+  // Toggle user status mutation
+  const toggleStatusMutation = useMutation({
+    mutationFn: async (data: { id: number; status: string }) => {
+      const res = await apiRequest("PATCH", `/api/users/${data.id}/status`, { status: data.status });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({
+        title: "Success",
+        description: "User status updated successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const handleToggleUserStatus = (user: User) => {
+    // Cannot deactivate yourself
+    if (user.id === currentUser?.id) {
+      toast({
+        title: "Action not allowed",
+        description: "You cannot change your own account status",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    const newStatus = user.status === "active" ? "inactive" : "active";
+    
+    toggleStatusMutation.mutate({ 
+      id: user.id, 
+      status: newStatus
+    });
   };
 
   const handleDeleteUser = (user: User) => {
@@ -259,9 +302,27 @@ export default function UsersPage() {
                         {user.role === "admin" ? "Administrator" : "Staff"}
                       </span>
                     </TableCell>
+                    <TableCell>
+                      <span className={`px-2 py-1 rounded-full text-xs ${
+                        user.status === "active" 
+                          ? "bg-green-100 text-green-800" 
+                          : "bg-red-100 text-red-800"
+                      }`}>
+                        {user.status === "active" ? "Active" : "Inactive"}
+                      </span>
+                    </TableCell>
                     <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
+                        <Button 
+                          variant={user.status === "active" ? "outline" : "secondary"}
+                          size="sm" 
+                          onClick={() => handleToggleUserStatus(user)}
+                          title={user.status === "active" ? "Deactivate User" : "Activate User"}
+                          disabled={user.id === currentUser?.id} // Can't deactivate yourself
+                        >
+                          {user.status === "active" ? "Deactivate" : "Activate"}
+                        </Button>
                         <Button 
                           variant="outline" 
                           size="sm" 
@@ -441,6 +502,28 @@ export default function UsersPage() {
                       <SelectContent>
                         <SelectItem value="staff">Staff</SelectItem>
                         <SelectItem value="admin">Administrator</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editForm.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

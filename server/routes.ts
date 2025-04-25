@@ -574,6 +574,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Delete user
+  // Update user status (active/inactive)
+  app.patch("/api/users/:id/status", isAuthenticated, async (req, res) => {
+    try {
+      // Only admins can change user status
+      if (req.user?.role !== "admin") {
+        return res.status(403).json({ message: "Only administrators can change user status" });
+      }
+      
+      const id = parseInt(req.params.id);
+      
+      // Prevent user from changing their own status
+      if (id === req.user.id) {
+        return res.status(403).json({ message: "You cannot change your own status" });
+      }
+      
+      const statusSchema = z.object({
+        status: z.enum(["active", "inactive"])
+      });
+      
+      const { status } = statusSchema.parse(req.body);
+      
+      const user = await storage.updateUser(id, { status });
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.json(user);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ errors: error.errors });
+      }
+      console.error("Error updating user status:", error);
+      res.status(500).json({ message: "Failed to update user status" });
+    }
+  });
+
   app.delete("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       // Only allow admin users to delete users
