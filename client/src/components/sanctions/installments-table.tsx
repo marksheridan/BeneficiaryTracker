@@ -115,7 +115,8 @@ export function InstallmentsTable({
                 variant="outline"
                 size="sm"
                 onClick={() => onUpdateInstallment(installment)}
-                disabled={installment.status === "paid" && sanctionStatus === "completed"}
+                disabled={installment.status === "paid"}
+                title={installment.status === "paid" ? "This installment is already marked as paid" : ""}
                 className="text-xs"
               >
                 Update Status

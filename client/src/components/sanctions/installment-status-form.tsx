@@ -119,6 +119,21 @@ export function InstallmentStatusForm({
                   <div className="col-span-2">
                     <span className="text-gray-500">Release Date:</span> {new Date(installment.releaseDate).toLocaleDateString()}
                   </div>
+                  <div className="col-span-2 mt-2">
+                    <span className="text-gray-500">Current Status:</span> 
+                    <span className={`ml-2 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      installment.status === "paid" 
+                        ? "bg-green-100 text-green-800" 
+                        : "bg-yellow-100 text-yellow-800"
+                    }`}>
+                      {installment.status === "paid" ? "Paid" : "Pending"}
+                    </span>
+                    {installment.status === "paid" && (
+                      <div className="mt-2 text-xs text-gray-500 italic">
+                        This installment has already been marked as paid and cannot be modified.
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -131,7 +146,7 @@ export function InstallmentStatusForm({
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || installment.status === "paid"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -158,7 +173,11 @@ export function InstallmentStatusForm({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button 
+                type="submit" 
+                disabled={isSubmitting || installment.status === "paid"}
+                title={installment.status === "paid" ? "This installment is already marked as paid" : ""}
+              >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
