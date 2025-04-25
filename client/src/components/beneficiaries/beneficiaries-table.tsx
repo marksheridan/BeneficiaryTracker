@@ -46,6 +46,20 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
+  
+  // Fetch sanctions for the selected beneficiary when details dialog is open
+  const { data: sanctions } = useQuery({
+    queryKey: ["/api/sanctions/beneficiary", selectedBeneficiary?.id],
+    queryFn: async () => {
+      if (!selectedBeneficiary?.id) return [];
+      const res = await fetch(`/api/sanctions/beneficiary/${selectedBeneficiary.id}`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch sanctions");
+      return res.json();
+    },
+    enabled: !!selectedBeneficiary && isDetailsOpen,
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/beneficiaries", page, searchTerm],
@@ -106,20 +120,6 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
     setSelectedBeneficiary(beneficiary);
     setIsDetailsOpen(true);
   };
-  
-  // Fetch sanctions for the selected beneficiary when dialog is open
-  const { data: sanctions } = useQuery({
-    queryKey: ["/api/sanctions/beneficiary", selectedBeneficiary?.id],
-    queryFn: async () => {
-      if (!selectedBeneficiary) return [];
-      const res = await fetch(`/api/sanctions/beneficiary/${selectedBeneficiary.id}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to fetch sanctions");
-      return res.json();
-    },
-    enabled: !!selectedBeneficiary,
-  });
 
   return (
     <div>
