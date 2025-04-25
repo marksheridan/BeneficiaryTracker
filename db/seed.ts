@@ -32,8 +32,23 @@ async function seed() {
     
     let admin;
     if (existingAdmin) {
-      console.log("Admin user already exists, using existing user");
-      admin = existingAdmin;
+      console.log("Admin user already exists, checking status");
+      
+      // Update admin status to active if it's not already
+      if (existingAdmin.status !== 'active') {
+        console.log("Updating admin status to active");
+        await db
+          .update(users)
+          .set({ status: 'active' })
+          .where(eq(users.id, existingAdmin.id));
+        
+        // Refresh admin data after update
+        admin = await db.query.users.findFirst({
+          where: (user) => eq(user.username, "admin")
+        });
+      } else {
+        admin = existingAdmin;
+      }
     } else {
       console.log("Creating new admin user");
       const adminPassword = await hashPassword("admin123");
