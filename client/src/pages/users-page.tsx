@@ -23,6 +23,7 @@ const createUserSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
   fullName: z.string().min(3, "Full name is required"),
   role: z.string().min(1, "Role is required"),
+  status: z.string().min(1, "Status is required").default("inactive"),
 });
 
 // Form schema for update (password optional)

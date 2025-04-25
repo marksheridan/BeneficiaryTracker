@@ -61,9 +61,17 @@ export function setupAuth(app: Express) {
     new LocalStrategy(async (username, password, done) => {
       try {
         const user = await storage.getUserByUsername(username);
+        
+        // First check if user exists and password is correct
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false, { message: "Invalid username or password" });
         }
+        
+        // Then check if user is active
+        if (user.status !== 'active') {
+          return done(null, false, { message: "Your account is inactive. Please contact an administrator." });
+        }
+        
         return done(null, user);
       } catch (err) {
         return done(err);
@@ -91,9 +99,14 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      // Determine user status - if admin is creating, they can set status directly.
+      // Otherwise, new users are inactive by default
+      const userStatus = isAdminRequest && req.body.status ? req.body.status : 'inactive';
+      
       const user = await storage.createUser({
         ...req.body,
         password: await hashPassword(req.body.password),
+        status: userStatus,
       });
 
       // Remove password from response
