@@ -135,10 +135,29 @@ export function SanctionForm({
         description: "Sanction created successfully",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      // Check if the error contains a response property with the actual error message
+      let errorMessage = "Failed to create sanction";
+      
+      if (error.cause?.message) {
+        // Handle network error message
+        errorMessage = error.cause.message;
+      } else if (error.message) {
+        try {
+          // Try to parse the error message if it's JSON
+          const parsedError = JSON.parse(error.message);
+          if (parsedError.message) {
+            errorMessage = parsedError.message;
+          }
+        } catch (e) {
+          // If not JSON, use the raw message
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         title: "Error",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -167,10 +186,29 @@ export function SanctionForm({
         description: "Sanction updated successfully",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      // Check if the error contains a response property with the actual error message
+      let errorMessage = "Failed to update sanction";
+      
+      if (error.cause?.message) {
+        // Handle network error message
+        errorMessage = error.cause.message;
+      } else if (error.message) {
+        try {
+          // Try to parse the error message if it's JSON
+          const parsedError = JSON.parse(error.message);
+          if (parsedError.message) {
+            errorMessage = parsedError.message;
+          }
+        } catch (e) {
+          // If not JSON, use the raw message
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         title: "Error",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive",
       });
     },
