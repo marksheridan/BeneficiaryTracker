@@ -44,6 +44,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Eye, Pencil, Trash2, Loader2, BanknoteIcon, Calendar, MapPin, User, Download, FileText, CreditCard } from "lucide-react";
 import { usePDF } from "react-to-pdf";
 import { InstallmentStatusForm } from "./installment-status-form";
+import { InstallmentsTable } from "./installments-table";
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
