@@ -261,6 +261,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch recent sanctions" });
     }
   });
+  
+  app.get("/api/sanctions/beneficiary/:id", isAuthenticated, async (req, res) => {
+    try {
+      const beneficiaryId = parseInt(req.params.id);
+      if (isNaN(beneficiaryId)) {
+        return res.status(400).json({ message: "Invalid beneficiary ID" });
+      }
+      
+      const sanctions = await storage.getSanctionsByBeneficiaryId(beneficiaryId);
+      res.json(sanctions);
+    } catch (error) {
+      console.error("Error fetching sanctions for beneficiary:", error);
+      res.status(500).json({ message: "Failed to fetch sanctions for beneficiary" });
+    }
+  });
 
   app.get("/api/sanctions/:id", isAuthenticated, async (req, res) => {
     try {

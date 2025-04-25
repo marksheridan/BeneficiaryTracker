@@ -61,6 +61,7 @@ export interface IStorage {
   getSanction(id: number): Promise<Sanction | undefined>;
   getAllSanctions(page?: number, limit?: number, status?: string): Promise<{ data: Sanction[], total: number }>;
   getRecentSanctions(limit?: number): Promise<any[]>;
+  getSanctionsByBeneficiaryId(beneficiaryId: number): Promise<any[]>;
   updateSanction(id: number, sanction: Partial<InsertSanction>): Promise<Sanction | undefined>;
   deleteSanction(id: number): Promise<boolean>;
   
@@ -306,6 +307,28 @@ export class DatabaseStorage implements IStorage {
           },
         },
         installments: true,
+      },
+    });
+    
+    return result;
+  }
+  
+  async getSanctionsByBeneficiaryId(beneficiaryId: number): Promise<any[]> {
+    const result = await db.query.sanctions.findMany({
+      where: eq(sanctions.beneficiaryId, beneficiaryId),
+      orderBy: desc(sanctions.createdAt),
+      with: {
+        schemeSubComponent: {
+          with: {
+            component: true,
+          },
+        },
+        installments: {
+          with: {
+            releasedBy: true,
+          },
+          orderBy: asc(installments.installmentNumber),
+        },
       },
     });
     
