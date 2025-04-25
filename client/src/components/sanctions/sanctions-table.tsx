@@ -163,6 +163,31 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
     return 0;
   };
   
+  const fetchInstallmentsForSanction = async (sanctionId: number) => {
+    try {
+      const res = await fetch(`/api/sanctions/${sanctionId}/installments`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch installments");
+      const data = await res.json();
+      
+      // Calculate some stats about the installments
+      const count = data.length || 0;
+      const totalAmount = data.reduce((sum: number, installment: Installment) => 
+        sum + installment.amount, 0);
+        
+      setInstallmentsInfo({ 
+        count, 
+        totalAmount 
+      });
+      
+      return data;
+    } catch (error) {
+      console.error("Error fetching installments:", error);
+      return [];
+    }
+  };
+
   const handleViewDetails = (sanction: Sanction) => {
     setSelectedSanction(sanction);
     setIsDetailsOpen(true);
@@ -170,25 +195,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
     // Fetch installments for this sanction
     queryClient.prefetchQuery({
       queryKey: [`/api/sanctions/${sanction.id}/installments`],
-      queryFn: async () => {
-        const res = await fetch(`/api/sanctions/${sanction.id}/installments`, {
-          credentials: "include",
-        });
-        if (!res.ok) throw new Error("Failed to fetch installments");
-        const data = await res.json();
-        
-        // Calculate some stats about the installments
-        const count = data.length || 0;
-        const totalAmount = data.reduce((sum: number, installment: Installment) => 
-          sum + installment.amount, 0);
-          
-        setInstallmentsInfo({ 
-          count, 
-          totalAmount 
-        });
-        
-        return data;
-      }
+      queryFn: async () => fetchInstallmentsForSanction(sanction.id)
     });
   };
   

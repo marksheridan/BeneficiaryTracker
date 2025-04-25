@@ -234,6 +234,8 @@ export function SanctionForm({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/sanctions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/sanctions/recent"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/sanctions/${sanctionToEdit?.id}/installments`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       form.reset();
       onClose();
       toast({
