@@ -49,10 +49,9 @@ import { CreateInstallments } from "./create-installments";
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
-  onAddInstallment: (sanction: Sanction) => void;
 }
 
-export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps) {
+export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   const { toast } = useToast();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("all");
@@ -309,16 +308,7 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
                         >
                           <Pencil className="h-4 w-4 text-gray-600" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Add Installment"
-                          onClick={() => onAddInstallment(sanction)}
-                          disabled={sanction.status === "completed"}
-                          className={sanction.status === "completed" ? "opacity-50 cursor-not-allowed" : ""}
-                        >
-                          <BanknoteIcon className="h-4 w-4 text-green-600" />
-                        </Button>
+
                         <Button
                           variant="ghost"
                           size="icon"

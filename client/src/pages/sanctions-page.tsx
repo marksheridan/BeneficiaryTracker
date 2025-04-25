@@ -21,11 +21,7 @@ export default function SanctionsPage() {
     setIsSanctionFormOpen(true);
   };
 
-  // We don't need to add installments manually anymore as they're created automatically
-  const handleAddInstallment = (sanction: Sanction) => {
-    // This is now a no-op but we keep it to maintain the interface
-    console.log('Installments are created automatically');
-  };
+  // Installments are now created automatically when a new sanction is created
 
   const handleCloseSanctionForm = () => {
     setIsSanctionFormOpen(false);
@@ -47,7 +43,6 @@ export default function SanctionsPage() {
         <CardContent className="p-0">
           <SanctionsTable
             onEdit={handleEditSanction}
-            onAddInstallment={handleAddInstallment}
           />
         </CardContent>
       </Card>
@@ -57,14 +52,6 @@ export default function SanctionsPage() {
           isOpen={isSanctionFormOpen}
           onClose={handleCloseSanctionForm}
           sanctionToEdit={sanctionToEdit}
-        />
-      )}
-
-      {isInstallmentFormOpen && sanctionForInstallment && (
-        <InstallmentForm
-          isOpen={isInstallmentFormOpen}
-          onClose={handleCloseInstallmentForm}
-          sanction={sanctionForInstallment}
         />
       )}
     </AppLayout>
