@@ -380,11 +380,18 @@ export function SanctionForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Amount</FormLabel>
+                      {sanctionToEdit && (
+                        <p className="text-xs text-muted-foreground mb-2">
+                          Amount cannot be modified once the sanction is created
+                        </p>
+                      )}
                       <FormControl>
                         <Input
                           type="number"
                           min="0"
                           step="0.01"
+                          disabled={!!sanctionToEdit}
+                          title={sanctionToEdit ? "Amount cannot be modified once the sanction is created" : ""}
                           {...field}
                           onChange={(e) => {
                             const newAmount = parseFloat(e.target.value || "0");
