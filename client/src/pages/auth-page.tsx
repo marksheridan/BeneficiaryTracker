@@ -80,7 +80,7 @@ export default function AuthPage() {
               <div className="h-12 w-12 rounded-full bg-primary flex items-center justify-center text-white">
                 <GitBranch className="h-6 w-6" />
               </div>
-              <h1 className="text-2xl font-bold ml-3">Scheme Manager</h1>
+              <h1 className="text-2xl font-bold ml-3">SPVS Portal</h1>
             </div>
 
             <Tabs
@@ -217,7 +217,7 @@ export default function AuthPage() {
       <div className="hidden md:flex md:w-1/2 bg-primary items-center justify-center p-10">
         <div className="max-w-lg text-white">
           <h2 className="text-3xl font-bold mb-6">
-            Institutional Scheme Management System
+            SPVS Scheme Management System
           </h2>
           <p className="text-lg mb-8">
             A comprehensive solution for managing beneficiary data, schemes, and
