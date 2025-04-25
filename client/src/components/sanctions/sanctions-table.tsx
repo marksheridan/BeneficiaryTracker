@@ -45,6 +45,7 @@ import { Eye, Pencil, Trash2, Loader2, BanknoteIcon, Calendar, MapPin, User, Dow
 import { usePDF } from "react-to-pdf";
 import { InstallmentStatusForm } from "./installment-status-form";
 import { InstallmentsTable } from "./installments-table";
+import { CreateInstallments } from "./create-installments";
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
@@ -61,6 +62,8 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
   const [selectedSanction, setSelectedSanction] = useState<Sanction | null>(null);
   const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null);
   const [isInstallmentStatusFormOpen, setIsInstallmentStatusFormOpen] = useState(false);
+  const [isCreateInstallmentsOpen, setIsCreateInstallmentsOpen] = useState(false);
+  const [installmentsInfo, setInstallmentsInfo] = useState({ count: 0, totalAmount: 0 });
   const pdfRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useQuery({
@@ -173,9 +176,31 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
           credentials: "include",
         });
         if (!res.ok) throw new Error("Failed to fetch installments");
-        return res.json();
+        const data = await res.json();
+        
+        // Calculate some stats about the installments
+        const count = data.length || 0;
+        const totalAmount = data.reduce((sum: number, installment: Installment) => 
+          sum + installment.amount, 0);
+          
+        setInstallmentsInfo({ 
+          count, 
+          totalAmount 
+        });
+        
+        return data;
       }
     });
+  };
+  
+  const handleCreateMissingInstallments = () => {
+    if (selectedSanction && installmentsInfo.count < 3) {
+      setIsCreateInstallmentsOpen(true);
+    }
+  };
+  
+  const closeCreateInstallments = () => {
+    setIsCreateInstallmentsOpen(false);
   };
   
   const handleUpdateInstallment = (installment: Installment) => {
@@ -517,7 +542,19 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
             </div>
           )}
           
-          <DialogFooter>
+          <DialogFooter className="flex justify-between items-center">
+            <div>
+              {selectedSanction && installmentsInfo.count < 3 && (
+                <Button
+                  variant="outline"
+                  onClick={handleCreateMissingInstallments}
+                  className="mr-2 text-green-600 border-green-600"
+                >
+                  <CreditCard className="mr-2 h-4 w-4" /> 
+                  Create Missing Installments ({3 - installmentsInfo.count})
+                </Button>
+              )}
+            </div>
             <Button
               onClick={() => toPDF()}
               className="bg-primary text-white flex items-center"
@@ -534,6 +571,16 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
           isOpen={isInstallmentStatusFormOpen}
           onClose={closeInstallmentStatusForm}
           installment={selectedInstallment}
+        />
+      )}
+      
+      {/* Create Missing Installments Form */}
+      {selectedSanction && isCreateInstallmentsOpen && (
+        <CreateInstallments
+          sanction={selectedSanction}
+          existingInstallments={installmentsInfo.count}
+          installedAmount={installmentsInfo.totalAmount}
+          onClose={closeCreateInstallments}
         />
       )}
     </div>
