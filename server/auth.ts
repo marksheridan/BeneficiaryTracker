@@ -83,6 +83,9 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
+      // Check if the request is from an admin user (creating another user)
+      const isAdminRequest = req.isAuthenticated() && req.user && req.user.role === 'admin';
+      
       const existingUser = await storage.getUserByUsername(req.body.username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already exists" });
@@ -96,10 +99,16 @@ export function setupAuth(app: Express) {
       // Remove password from response
       const { password, ...userWithoutPassword } = user;
 
-      req.login(user, (err: any) => {
-        if (err) return next(err);
+      // Only log in the new user if it's not an admin creating another user
+      if (!isAdminRequest) {
+        req.login(user, (err: any) => {
+          if (err) return next(err);
+          res.status(201).json(userWithoutPassword);
+        });
+      } else {
+        // For admin creating a user, just return the created user without logging in
         res.status(201).json(userWithoutPassword);
-      });
+      }
     } catch (err: any) {
       next(err);
     }

@@ -280,6 +280,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/sanctions", isAuthenticated, async (req, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const validated = insertSanctionSchema.parse({
         ...req.body,
         sanctionedById: req.user.id,
@@ -348,6 +352,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/installments", isAuthenticated, async (req, res) => {
     try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
       const validated = insertInstallmentSchema.parse({
         ...req.body,
         releasedById: req.user.id,
@@ -390,7 +398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users", isAuthenticated, async (req, res) => {
     try {
       // Only allow admin users to access user list
-      if (req.user.role !== "admin") {
+      if (req.user && req.user.role !== "admin") {
         return res.status(403).json({ message: "Forbidden: Admin access required" });
       }
       
@@ -413,7 +421,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       // Only allow admin users to update users
-      if (req.user.role !== "admin") {
+      if (req.user && req.user.role !== "admin") {
         return res.status(403).json({ message: "Forbidden: Admin access required" });
       }
       
@@ -450,14 +458,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       // Only allow admin users to delete users
-      if (req.user.role !== "admin") {
+      if (req.user && req.user.role !== "admin") {
         return res.status(403).json({ message: "Forbidden: Admin access required" });
       }
       
       const id = parseInt(req.params.id);
       
       // Prevent self-deletion
-      if (id === req.user.id) {
+      if (req.user && id === req.user.id) {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
       
