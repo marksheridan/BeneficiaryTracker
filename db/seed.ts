@@ -221,7 +221,7 @@ async function seed() {
           units: 1,
           amount: 12000,
           status: "ongoing",
-          location: "Patna",
+          location: "East Khasi Hills",
           sanctionedById: admin.id,
         })
         .returning();
@@ -234,7 +234,7 @@ async function seed() {
           units: 1,
           amount: 45000,
           status: "completed",
-          location: "Delhi",
+          location: "West Khasi Hills",
           sanctionedById: admin.id,
         })
         .returning();
@@ -247,7 +247,7 @@ async function seed() {
           units: 1,
           amount: 18500,
           status: "ongoing",
-          location: "Patna",
+          location: "South West Khasi Hills",
           sanctionedById: admin.id,
         })
         .returning();
