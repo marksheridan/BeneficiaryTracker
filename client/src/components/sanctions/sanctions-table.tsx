@@ -45,7 +45,7 @@ import { Eye, Pencil, Trash2, Loader2, BanknoteIcon, Calendar, MapPin, User, Dow
 import { usePDF } from "react-to-pdf";
 import { InstallmentStatusForm } from "./installment-status-form";
 import { InstallmentsTable } from "./installments-table";
-import { CreateInstallments } from "./create-installments";
+
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
@@ -61,7 +61,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   const [selectedSanction, setSelectedSanction] = useState<Sanction | null>(null);
   const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null);
   const [isInstallmentStatusFormOpen, setIsInstallmentStatusFormOpen] = useState(false);
-  const [isCreateInstallmentsOpen, setIsCreateInstallmentsOpen] = useState(false);
+
   const [installmentsInfo, setInstallmentsInfo] = useState({ count: 0, totalAmount: 0 });
   const pdfRef = useRef<HTMLDivElement>(null);
 
@@ -192,15 +192,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
     });
   };
   
-  const handleCreateMissingInstallments = () => {
-    if (selectedSanction && installmentsInfo.count < 3) {
-      setIsCreateInstallmentsOpen(true);
-    }
-  };
-  
-  const closeCreateInstallments = () => {
-    setIsCreateInstallmentsOpen(false);
-  };
+
   
   const handleUpdateInstallment = (installment: Installment) => {
     setSelectedInstallment(installment);
@@ -532,19 +524,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
             </div>
           )}
           
-          <DialogFooter className="flex justify-between items-center">
-            <div>
-              {selectedSanction && installmentsInfo.count < 3 && (
-                <Button
-                  variant="outline"
-                  onClick={handleCreateMissingInstallments}
-                  className="mr-2 text-green-600 border-green-600"
-                >
-                  <CreditCard className="mr-2 h-4 w-4" /> 
-                  Create Missing Installments ({3 - installmentsInfo.count})
-                </Button>
-              )}
-            </div>
+          <DialogFooter className="flex justify-end items-center">
             <Button
               onClick={() => toPDF()}
               className="bg-primary text-white flex items-center"
@@ -564,15 +544,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
         />
       )}
       
-      {/* Create Missing Installments Form */}
-      {selectedSanction && isCreateInstallmentsOpen && (
-        <CreateInstallments
-          sanction={selectedSanction}
-          existingInstallments={installmentsInfo.count}
-          installedAmount={installmentsInfo.totalAmount}
-          onClose={closeCreateInstallments}
-        />
-      )}
+
     </div>
   );
 }
