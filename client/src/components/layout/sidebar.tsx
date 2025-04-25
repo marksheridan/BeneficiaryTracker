@@ -26,7 +26,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: SidebarProps) {
     return location === path;
   };
 
-  const navItems = [
+  const baseNavItems = [
     { path: "/", label: "Dashboard", icon: <Home className="mr-3 h-5 w-5" /> },
     {
       path: "/beneficiaries",
@@ -48,12 +48,18 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: SidebarProps) {
       label: "Reports",
       icon: <BarChart2 className="mr-3 h-5 w-5" />,
     },
-    {
-      path: "/users",
-      label: "Users",
-      icon: <UserCog className="mr-3 h-5 w-5" />,
-    },
   ];
+  
+  // Only show Users tab for admin users
+  const navItems = user?.role === "admin" 
+    ? [...baseNavItems, 
+        {
+          path: "/users",
+          label: "Users",
+          icon: <UserCog className="mr-3 h-5 w-5" />,
+        }
+      ] 
+    : baseNavItems;
 
   const closeSidebar = () => {
     setIsMobileOpen(false);

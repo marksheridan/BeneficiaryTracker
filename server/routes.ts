@@ -389,6 +389,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Users
   app.get("/api/users", isAuthenticated, async (req, res) => {
     try {
+      // Only allow admin users to access user list
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden: Admin access required" });
+      }
+      
       const users = await storage.getAllUsers();
       
       // Remove passwords from response
@@ -401,6 +406,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+  
+  // Update user
+  app.put("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      // Only allow admin users to update users
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden: Admin access required" });
+      }
+      
+      const id = parseInt(req.params.id);
+      
+      // Check if user exists
+      const existingUser = await storage.getUser(id);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Validate and prepare update data
+      let updateData = req.body;
+      
+      // If password is provided, hash it
+      if (updateData.password) {
+        const { hashPassword } = require("./auth"); // Import hashPassword function
+        updateData.password = await hashPassword(updateData.password);
+      }
+      
+      const updatedUser = await storage.updateUser(id, updateData);
+      
+      // Remove password from response
+      const { password, ...userWithoutPassword } = updatedUser;
+      
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+  
+  // Delete user
+  app.delete("/api/users/:id", isAuthenticated, async (req, res) => {
+    try {
+      // Only allow admin users to delete users
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden: Admin access required" });
+      }
+      
+      const id = parseInt(req.params.id);
+      
+      // Prevent self-deletion
+      if (id === req.user.id) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+      
+      const success = await storage.deleteUser(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
     }
   });
 
