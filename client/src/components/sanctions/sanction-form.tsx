@@ -68,7 +68,27 @@ export function SanctionForm({
   const [beneficiariesWithOngoingSanctions, setBeneficiariesWithOngoingSanctions] = useState<number[]>([]);
   const [distributionType, setDistributionType] = useState<"equal" | "custom">("equal");
   const [installmentCount, setInstallmentCount] = useState(3);
+  const [existingInstallments, setExistingInstallments] = useState<any[]>([]);
   
+  // Setup form with default values
+  const form = useForm<SanctionFormValues>({
+    resolver: zodResolver(sanctionSchema),
+    defaultValues: {
+      beneficiaryId: sanctionToEdit?.beneficiaryId || 0,
+      schemeSubComponentId: sanctionToEdit?.schemeSubComponentId || 0,
+      units: sanctionToEdit?.units || 1,
+      amount: sanctionToEdit?.amount || 0,
+      location: sanctionToEdit?.location || "",
+      
+      // Installment defaults
+      installmentCount: 3,
+      installmentDistribution: "equal",
+      installment1Amount: 0,
+      installment2Amount: 0,
+      installment3Amount: 0,
+    },
+  });
+
   // Fetch all beneficiaries
   const { data: beneficiaries, isLoading: isBeneficiariesLoading } = useQuery<{data: Beneficiary[]}>({
     queryKey: ["/api/beneficiaries", 1, "", 1000],
@@ -84,6 +104,20 @@ export function SanctionForm({
   // Fetch all scheme sub-components
   const { data: subComponents, isLoading: isSubComponentsLoading } = useQuery<SchemeSubComponent[]>({
     queryKey: ["/api/scheme-sub-components"],
+  });
+  
+  // Fetch existing installments if editing a sanction
+  const { data: sanctionInstallments, isLoading: isInstallmentsLoading } = useQuery({
+    queryKey: ["/api/sanctions", sanctionToEdit?.id, "installments"],
+    queryFn: async () => {
+      if (!sanctionToEdit?.id) return [];
+      const res = await fetch(`/api/sanctions/${sanctionToEdit.id}/installments`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch installments");
+      return res.json();
+    },
+    enabled: !!sanctionToEdit?.id,
   });
   
   // Check beneficiaries for ongoing sanctions
@@ -116,25 +150,29 @@ export function SanctionForm({
     
     checkBeneficiaries();
   }, [beneficiaries?.data, sanctionToEdit]);
-
-  // Setup form with default values
-  const form = useForm<SanctionFormValues>({
-    resolver: zodResolver(sanctionSchema),
-    defaultValues: {
-      beneficiaryId: sanctionToEdit?.beneficiaryId || 0,
-      schemeSubComponentId: sanctionToEdit?.schemeSubComponentId || 0,
-      units: sanctionToEdit?.units || 1,
-      amount: sanctionToEdit?.amount || 0,
-      location: sanctionToEdit?.location || "",
+  
+  // Set up installment data when editing
+  useEffect(() => {
+    if (sanctionToEdit && sanctionInstallments?.length > 0) {
+      // Store installments for reference
+      setExistingInstallments(sanctionInstallments);
       
-      // Installment defaults
-      installmentCount: 3,
-      installmentDistribution: "equal",
-      installment1Amount: 0,
-      installment2Amount: 0,
-      installment3Amount: 0,
-    },
-  });
+      // Count the installments and update the form
+      const count = sanctionInstallments.length;
+      setInstallmentCount(count);
+      
+      // Set the custom amounts for existing installments
+      if (count >= 1) {
+        form.setValue("installment1Amount", sanctionInstallments[0].amount);
+      }
+      if (count >= 2) {
+        form.setValue("installment2Amount", sanctionInstallments[1].amount);
+      }
+      if (count >= 3) {
+        form.setValue("installment3Amount", sanctionInstallments[2].amount);
+      }
+    }
+  }, [sanctionToEdit, sanctionInstallments, form]);
 
   // Create mutation
   const createMutation = useMutation({
@@ -271,7 +309,13 @@ export function SanctionForm({
     }
   };
 
-  const isLoading = isBeneficiariesLoading || isSubComponentsLoading;
+  const isLoading = isBeneficiariesLoading || isSubComponentsLoading || isInstallmentsLoading;
+
+  // Helper function to check if an installment is paid
+  const isInstallmentPaid = (index: number) => {
+    if (!existingInstallments || existingInstallments.length <= index) return false;
+    return existingInstallments[index].status === "paid";
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -603,14 +647,107 @@ export function SanctionForm({
                     )}
                   </>
                 ) : (
-                  <div className="p-4 bg-gray-50 rounded-md">
-                    <p className="text-sm text-muted-foreground mb-2">
-                      You can edit pending installments or create missing installments after saving this sanction.
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Use the "View Details" button from the sanctions table to manage installments.
-                    </p>
-                  </div>
+                  <>
+                    {existingInstallments?.length > 0 ? (
+                      <div className="space-y-4">
+                        <div className="text-sm text-muted-foreground mb-4">
+                          Edit installment amounts below. Note that paid installments cannot be edited.
+                        </div>
+                        
+                        <div className="grid grid-cols-1 gap-4">
+                          {existingInstallments.length >= 1 && (
+                            <FormField
+                              control={form.control}
+                              name="installment1Amount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Installment 1 Amount</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      {...field}
+                                      onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                      disabled={isInstallmentPaid(0)}
+                                    />
+                                  </FormControl>
+                                  {isInstallmentPaid(0) && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      This installment has been paid and cannot be edited.
+                                    </p>
+                                  )}
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          
+                          {existingInstallments.length >= 2 && (
+                            <FormField
+                              control={form.control}
+                              name="installment2Amount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Installment 2 Amount</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      {...field}
+                                      onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                      disabled={isInstallmentPaid(1)}
+                                    />
+                                  </FormControl>
+                                  {isInstallmentPaid(1) && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      This installment has been paid and cannot be edited.
+                                    </p>
+                                  )}
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          
+                          {existingInstallments.length >= 3 && (
+                            <FormField
+                              control={form.control}
+                              name="installment3Amount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Installment 3 Amount</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      {...field}
+                                      onChange={(e) => field.onChange(parseFloat(e.target.value || "0"))}
+                                      disabled={isInstallmentPaid(2)}
+                                    />
+                                  </FormControl>
+                                  {isInstallmentPaid(2) && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      This installment has been paid and cannot be edited.
+                                    </p>
+                                  )}
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-gray-50 rounded-md">
+                        <p className="text-sm text-muted-foreground">
+                          No installments found. You can create installments after saving this sanction.
+                        </p>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
