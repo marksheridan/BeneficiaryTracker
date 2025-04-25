@@ -175,7 +175,7 @@ async function seed() {
           houseId: "HOUSE-2023-0002",
           bankAccount: "XXXX-XXXX-5678",
           pincode: "110001",
-          district: "Delhi",
+          district: "West Khasi Hills",
         })
         .returning();
 
@@ -187,7 +187,7 @@ async function seed() {
           houseId: "HOUSE-2023-0003",
           bankAccount: "XXXX-XXXX-9012",
           pincode: "400001",
-          district: "Mumbai",
+          district: "South West Khasi Hills",
         },
         {
           firstName: "Sunita",
@@ -196,7 +196,7 @@ async function seed() {
           houseId: "HOUSE-2023-0004",
           bankAccount: "XXXX-XXXX-3456",
           pincode: "500001",
-          district: "Hyderabad",
+          district: "Ri-Bhoi",
         },
         {
           firstName: "Arun",
@@ -205,7 +205,7 @@ async function seed() {
           houseId: "HOUSE-2023-0005",
           bankAccount: "XXXX-XXXX-7890",
           pincode: "600001",
-          district: "Chennai",
+          district: "West Jaintia Hills",
         },
       ]);
 
