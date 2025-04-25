@@ -84,9 +84,12 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.SessionStore;
 
   constructor() {
+    // Force creation of session table
     this.sessionStore = new PostgresSessionStore({ 
-      pool, 
-      createTableIfMissing: true 
+      pool,
+      tableName: 'session',
+      createTableIfMissing: true,
+      createTable: true
     });
   }
 
