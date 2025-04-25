@@ -270,8 +270,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 10;
       const status = req.query.status as string;
+      const search = req.query.search as string;
       
-      const result = await storage.getAllSanctions(page, limit, status);
+      const result = await storage.getAllSanctions(page, limit, status, search);
       
       res.json(result);
     } catch (error) {

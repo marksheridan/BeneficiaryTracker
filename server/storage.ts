@@ -1,4 +1,4 @@
-import { eq, and, desc, count, sql, asc } from "drizzle-orm";
+import { eq, and, desc, count, sql, asc, or } from "drizzle-orm";
 import { db } from "@db";
 import {
   users,
@@ -61,7 +61,7 @@ export interface IStorage {
   // Sanction operations
   createSanction(sanction: InsertSanction): Promise<Sanction>;
   getSanction(id: number): Promise<Sanction | undefined>;
-  getAllSanctions(page?: number, limit?: number, status?: string): Promise<{ data: Sanction[], total: number }>;
+  getAllSanctions(page?: number, limit?: number, status?: string, search?: string): Promise<{ data: Sanction[], total: number }>;
   getRecentSanctions(limit?: number): Promise<any[]>;
   getSanctionsByBeneficiaryId(beneficiaryId: number): Promise<any[]>;
   updateSanction(id: number, sanction: Partial<InsertSanction>): Promise<Sanction | undefined>;
@@ -365,16 +365,74 @@ export class DatabaseStorage implements IStorage {
   async getAllSanctions(
     page: number = 1,
     limit: number = 10,
-    status?: string
+    status?: string,
+    search?: string
   ): Promise<{ data: Sanction[]; total: number }> {
     const offset = (page - 1) * limit;
     
+    // Base queries
     let query = db.select().from(sanctions);
     let countQuery = db.select({ count: count() }).from(sanctions);
     
+    // Apply status filter if provided
     if (status && status !== 'all') {
       query = query.where(eq(sanctions.status, status));
       countQuery = countQuery.where(eq(sanctions.status, status));
+    }
+    
+    // Apply search filter if provided
+    // Search will be implemented by joining with the beneficiaries table to search by beneficiary name
+    if (search && search.trim() !== '') {
+      // Get beneficiaries that match the search term
+      const searchText = `%${search.trim()}%`;
+      
+      // Join with beneficiaries to search by beneficiary name
+      query = db.select()
+        .from(sanctions)
+        .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
+        .where(
+          or(
+            sql`${beneficiaries.firstName} ILIKE ${searchText}`,
+            sql`${beneficiaries.lastName} ILIKE ${searchText}`,
+            sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
+          )
+        );
+      
+      // If status filter is also applied, maintain it
+      if (status && status !== 'all') {
+        query = query.where(eq(sanctions.status, status));
+      }
+      
+      // We need to transform the joined result back to a sanctions-only list
+      query = query.select({
+        id: sanctions.id,
+        beneficiaryId: sanctions.beneficiaryId,
+        schemeSubComponentId: sanctions.schemeSubComponentId,
+        units: sanctions.units,
+        amount: sanctions.amount,
+        location: sanctions.location,
+        sanctionedById: sanctions.sanctionedById,
+        status: sanctions.status,
+        createdAt: sanctions.createdAt,
+        updatedAt: sanctions.updatedAt
+      });
+      
+      // Apply same condition to count query
+      countQuery = db.select({ count: count() })
+        .from(sanctions)
+        .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
+        .where(
+          or(
+            sql`${beneficiaries.firstName} ILIKE ${searchText}`,
+            sql`${beneficiaries.lastName} ILIKE ${searchText}`,
+            sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
+          )
+        );
+        
+      // If status filter is also applied, maintain it
+      if (status && status !== 'all') {
+        countQuery = countQuery.where(eq(sanctions.status, status));
+      }
     }
     
     const data = await query.limit(limit).offset(offset).orderBy(desc(sanctions.createdAt));
