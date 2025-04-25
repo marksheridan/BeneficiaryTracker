@@ -380,18 +380,11 @@ export function SanctionForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Amount</FormLabel>
-                      {sanctionToEdit && (
-                        <p className="text-xs text-muted-foreground mb-2">
-                          Amount cannot be modified once the sanction is created
-                        </p>
-                      )}
                       <FormControl>
                         <Input
                           type="number"
                           min="0"
                           step="0.01"
-                          disabled={!!sanctionToEdit}
-                          title={sanctionToEdit ? "Amount cannot be modified once the sanction is created" : ""}
                           {...field}
                           onChange={(e) => {
                             const newAmount = parseFloat(e.target.value || "0");
@@ -436,11 +429,11 @@ export function SanctionForm({
                 )}
               />
               
-              {!sanctionToEdit && (
-                <>
-                  <div className="border-t pt-4">
-                    <h3 className="text-lg font-medium mb-4">Installment Details</h3>
-                    
+              <div className="border-t pt-4">
+                <h3 className="text-lg font-medium mb-4">Installment Details</h3>
+                
+                {!sanctionToEdit ? (
+                  <>
                     <FormField
                       control={form.control}
                       name="installmentCount"
@@ -608,9 +601,18 @@ export function SanctionForm({
                         </div>
                       </div>
                     )}
+                  </>
+                ) : (
+                  <div className="p-4 bg-gray-50 rounded-md">
+                    <p className="text-sm text-muted-foreground mb-2">
+                      You can edit pending installments or create missing installments after saving this sanction.
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Use the "View Details" button from the sanctions table to manage installments.
+                    </p>
                   </div>
-                </>
-              )}
+                )}
+              </div>
 
               <DialogFooter>
                 <Button
