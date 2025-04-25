@@ -426,14 +426,60 @@ export class DatabaseStorage implements IStorage {
 
   async updateSanction(
     id: number,
-    sanction: Partial<InsertSanction>
+    sanction: Partial<InsertSanction> & { 
+      installment1Amount?: number; 
+      installment2Amount?: number; 
+      installment3Amount?: number; 
+    }
   ): Promise<Sanction | undefined> {
-    sanction.updatedAt = new Date();
+    // Extract installment amounts if they exist
+    const { 
+      installment1Amount, 
+      installment2Amount, 
+      installment3Amount,
+      ...sanctionData
+    } = sanction;
+    
+    // Update sanction data
+    sanctionData.updatedAt = new Date();
     const result = await db
       .update(sanctions)
-      .set(sanction)
+      .set(sanctionData)
       .where(eq(sanctions.id, id))
       .returning();
+    
+    if (result.length === 0) {
+      return undefined;
+    }
+    
+    // If installment amounts are provided, update each installment
+    if (installment1Amount !== undefined || installment2Amount !== undefined || installment3Amount !== undefined) {
+      // Get existing installments
+      const existingInstallments = await this.getSanctionInstallments(id);
+      
+      // Update each installment if it's not already paid
+      for (const installment of existingInstallments) {
+        if (installment.status !== 'paid') {
+          let amount = undefined;
+          
+          if (installment.installmentNumber === 1 && installment1Amount !== undefined) {
+            amount = installment1Amount;
+          } else if (installment.installmentNumber === 2 && installment2Amount !== undefined) {
+            amount = installment2Amount;
+          } else if (installment.installmentNumber === 3 && installment3Amount !== undefined) {
+            amount = installment3Amount;
+          }
+          
+          if (amount !== undefined) {
+            await db
+              .update(installments)
+              .set({ amount, updatedAt: new Date() })
+              .where(eq(installments.id, installment.id));
+          }
+        }
+      }
+    }
+    
     return result[0];
   }
 
