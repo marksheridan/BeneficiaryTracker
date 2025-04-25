@@ -8,6 +8,7 @@ import {
   sanctions,
   installments,
 } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 async function seed() {
   try {
@@ -49,22 +50,35 @@ async function seed() {
       admin = newAdmin;
     }
 
-    // Create additional users
+    // Create additional users if they don't exist
     const staffPassword = await hashPassword("staff123");
-    await db.insert(users).values([
-      {
+    
+    // Check for existing staff users
+    const existingAmit = await db.query.users.findFirst({
+      where: (user) => eq(user.username, "amit")
+    });
+    
+    const existingVikram = await db.query.users.findFirst({
+      where: (user) => eq(user.username, "vikram")
+    });
+    
+    if (!existingAmit) {
+      await db.insert(users).values({
         username: "amit",
         password: staffPassword,
         fullName: "Amit Sharma",
         role: "staff",
-      },
-      {
+      });
+    }
+    
+    if (!existingVikram) {
+      await db.insert(users).values({
         username: "vikram",
         password: staffPassword,
         fullName: "Vikram Singh",
         role: "staff",
-      },
-    ]);
+      });
+    }
 
     console.log("Users seeded successfully.");
     
