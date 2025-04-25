@@ -38,11 +38,12 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Sanction } from "@shared/schema";
+import { Sanction, Installment } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Eye, Pencil, Trash2, Loader2, BanknoteIcon, Calendar, MapPin, User, Download, FileText, CreditCard } from "lucide-react";
 import { usePDF } from "react-to-pdf";
+import { InstallmentStatusForm } from "./installment-status-form";
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
@@ -57,6 +58,8 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedSanction, setSelectedSanction] = useState<Sanction | null>(null);
+  const [selectedInstallment, setSelectedInstallment] = useState<Installment | null>(null);
+  const [isInstallmentStatusFormOpen, setIsInstallmentStatusFormOpen] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useQuery({
@@ -160,6 +163,28 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
   const handleViewDetails = (sanction: Sanction) => {
     setSelectedSanction(sanction);
     setIsDetailsOpen(true);
+    
+    // Fetch installments for this sanction
+    queryClient.prefetchQuery({
+      queryKey: [`/api/sanctions/${sanction.id}/installments`],
+      queryFn: async () => {
+        const res = await fetch(`/api/sanctions/${sanction.id}/installments`, {
+          credentials: "include",
+        });
+        if (!res.ok) throw new Error("Failed to fetch installments");
+        return res.json();
+      }
+    });
+  };
+  
+  const handleUpdateInstallment = (installment: Installment) => {
+    setSelectedInstallment(installment);
+    setIsInstallmentStatusFormOpen(true);
+  };
+  
+  const closeInstallmentStatusForm = () => {
+    setSelectedInstallment(null);
+    setIsInstallmentStatusFormOpen(false);
   };
   
   // For PDF generation
