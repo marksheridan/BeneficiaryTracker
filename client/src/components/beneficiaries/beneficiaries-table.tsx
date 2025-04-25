@@ -465,21 +465,6 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
                               <p className="font-medium">{new Date(sanction.createdAt).toLocaleDateString()}</p>
                             </div>
                           </div>
-                          
-                          {sanction.installments && sanction.installments.length > 0 && (
-                            <div className="mt-3">
-                              <p className="text-xs font-medium mb-1">Installments</p>
-                              <div className="space-y-1">
-                                {sanction.installments.map((installment: any) => (
-                                  <div key={installment.id} className="flex justify-between text-xs p-1 bg-gray-50 rounded">
-                                    <span>#{installment.installmentNumber}</span>
-                                    <span className="font-medium">₹{installment.amount?.toLocaleString()}</span>
-                                    <span>{new Date(installment.releaseDate).toLocaleDateString()}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
                         </div>
                       ))}
                     </div>

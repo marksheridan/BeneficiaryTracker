@@ -414,12 +414,7 @@ export class DatabaseStorage implements IStorage {
             component: true,
           },
         },
-        installments: {
-          with: {
-            releasedBy: true,
-          },
-          orderBy: asc(installments.installmentNumber),
-        },
+        // Installments no longer needed here as they're not displayed in the UI
       },
     });
     
