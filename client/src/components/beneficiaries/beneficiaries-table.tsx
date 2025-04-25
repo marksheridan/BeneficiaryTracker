@@ -18,13 +18,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Beneficiary } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Eye, Pencil, Trash2, Loader2, Search } from "lucide-react";
+import { Eye, Pencil, Trash2, Loader2, Search, User, MapPin, Calendar, CreditCard, ClipboardList } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
 interface BeneficiariesTableProps {
   onEdit: (beneficiary: Beneficiary) => void;
@@ -36,6 +44,8 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [beneficiaryToDelete, setBeneficiaryToDelete] = useState<Beneficiary | null>(null);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/beneficiaries", page, searchTerm],
@@ -91,6 +101,25 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
       setPage(newPage);
     }
   };
+  
+  const handleViewDetails = (beneficiary: Beneficiary) => {
+    setSelectedBeneficiary(beneficiary);
+    setIsDetailsOpen(true);
+  };
+  
+  // Fetch sanctions for the selected beneficiary when dialog is open
+  const { data: sanctions } = useQuery({
+    queryKey: ["/api/sanctions/beneficiary", selectedBeneficiary?.id],
+    queryFn: async () => {
+      if (!selectedBeneficiary) return [];
+      const res = await fetch(`/api/sanctions/beneficiary/${selectedBeneficiary.id}`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to fetch sanctions");
+      return res.json();
+    },
+    enabled: !!selectedBeneficiary,
+  });
 
   return (
     <div>
@@ -171,7 +200,12 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
-                        <Button variant="ghost" size="icon" title="View Details">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          title="View Details" 
+                          onClick={() => handleViewDetails(beneficiary)}
+                        >
                           <Eye className="h-4 w-4 text-primary" />
                         </Button>
                         <Button
@@ -307,6 +341,170 @@ export function BeneficiariesTable({ onEdit }: BeneficiariesTableProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center">
+              <User className="mr-2 h-5 w-5" /> 
+              Beneficiary Details
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedBeneficiary && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <div className="flex items-center mb-4">
+                    <div className="h-14 w-14 rounded-full bg-primary-100 flex items-center justify-center text-primary font-semibold text-lg">
+                      {selectedBeneficiary.firstName[0].toUpperCase()}
+                      {selectedBeneficiary.lastName[0].toUpperCase()}
+                    </div>
+                    <div className="ml-4">
+                      <h3 className="text-lg font-medium">
+                        {selectedBeneficiary.firstName} {selectedBeneficiary.lastName}
+                      </h3>
+                      <p className="text-sm text-gray-500">
+                        {selectedBeneficiary.dob
+                          ? `${Math.floor(
+                              (new Date().getTime() -
+                                new Date(selectedBeneficiary.dob).getTime()) /
+                                (365.25 * 24 * 60 * 60 * 1000)
+                            )} years old`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-start">
+                      <CreditCard className="h-4 w-4 mt-1 mr-2 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium">House ID</p>
+                        <p className="text-sm text-gray-600">{selectedBeneficiary.houseId}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <CreditCard className="h-4 w-4 mt-1 mr-2 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium">Bank Account</p>
+                        <p className="text-sm text-gray-600">{selectedBeneficiary.bankAccount}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <Calendar className="h-4 w-4 mt-1 mr-2 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium">Date of Birth</p>
+                        <p className="text-sm text-gray-600">
+                          {selectedBeneficiary.dob ? new Date(selectedBeneficiary.dob).toLocaleDateString() : '-'}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <MapPin className="h-4 w-4 mt-1 mr-2 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium">Location</p>
+                        <p className="text-sm text-gray-600">
+                          {selectedBeneficiary.district}
+                          {selectedBeneficiary.pincode && `, PIN: ${selectedBeneficiary.pincode}`}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <Calendar className="h-4 w-4 mt-1 mr-2 text-gray-400" />
+                      <div>
+                        <p className="text-sm font-medium">Registered On</p>
+                        <p className="text-sm text-gray-600">
+                          {new Date(selectedBeneficiary.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-md font-medium mb-3 flex items-center">
+                    <ClipboardList className="mr-2 h-4 w-4" /> Scheme Sanctions
+                  </h3>
+                  
+                  {sanctions && sanctions.length > 0 ? (
+                    <div className="space-y-3">
+                      {sanctions.map((sanction: any) => (
+                        <div key={sanction.id} className="border rounded-md p-3">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium text-sm">{sanction.schemeSubComponent?.name}</p>
+                              <p className="text-xs text-gray-500">{sanction.schemeSubComponent?.component?.name}</p>
+                            </div>
+                            <div>
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                sanction.status === "completed" 
+                                  ? "bg-green-100 text-green-800" 
+                                  : "bg-yellow-100 text-yellow-800"
+                              }`}>
+                                {sanction.status === "completed" ? "Completed" : "Ongoing"}
+                              </span>
+                            </div>
+                          </div>
+                          
+                          <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                            <div>
+                              <p className="text-gray-500">Amount</p>
+                              <p className="font-medium">₹{sanction.amount?.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-500">Location</p>
+                              <p className="font-medium truncate">{sanction.location}</p>
+                            </div>
+                            <div>
+                              <p className="text-gray-500">Date</p>
+                              <p className="font-medium">{new Date(sanction.createdAt).toLocaleDateString()}</p>
+                            </div>
+                          </div>
+                          
+                          {sanction.installments && sanction.installments.length > 0 && (
+                            <div className="mt-3">
+                              <p className="text-xs font-medium mb-1">Installments</p>
+                              <div className="space-y-1">
+                                {sanction.installments.map((installment: any) => (
+                                  <div key={installment.id} className="flex justify-between text-xs p-1 bg-gray-50 rounded">
+                                    <span>#{installment.installmentNumber}</span>
+                                    <span className="font-medium">₹{installment.amount?.toLocaleString()}</span>
+                                    <span>{new Date(installment.releaseDate).toLocaleDateString()}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-6 text-gray-500 border rounded-md">
+                      No sanctions found for this beneficiary
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button 
+              variant="outline"
+              onClick={() => {
+                setIsDetailsOpen(false);
+              }}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
