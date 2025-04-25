@@ -501,6 +501,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch scheme distribution" });
     }
   });
+  
+  app.get("/api/dashboard/location-distribution", isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const distribution = await storage.getLocationDistribution(limit);
+      res.json(distribution);
+    } catch (error) {
+      console.error("Error fetching location distribution:", error);
+      res.status(500).json({ message: "Failed to fetch location distribution" });
+    }
+  });
 
   // Users
   app.get("/api/users", isAuthenticated, async (req, res) => {

@@ -77,6 +77,7 @@ export interface IStorage {
   // Dashboard stats
   getDashboardStats(): Promise<any>;
   getSchemeDistribution(): Promise<any[]>;
+  getLocationDistribution(limit?: number): Promise<any[]>;
   
   // Session store
   sessionStore: session.SessionStore;
@@ -684,6 +685,37 @@ export class DatabaseStorage implements IStorage {
         percentage,
       };
     }).sort((a, b) => b.percentage - a.percentage);
+  }
+  
+  async getLocationDistribution(limit: number = 10): Promise<any[]> {
+    // Get the list of locations with their sanction counts
+    const result = await db
+      .select({
+        location: sanctions.location,
+        count: count(),
+      })
+      .from(sanctions)
+      .groupBy(sanctions.location)
+      .orderBy(desc(sql`count(*)`))
+      .limit(limit);
+    
+    // Calculate total sanctions for determining percentages
+    const totalSanctions = await db
+      .select({ count: count() })
+      .from(sanctions);
+    
+    const total = totalSanctions[0]?.count || 0;
+    
+    // Calculate percentage for each location
+    return result.map(item => {
+      const percentage = total > 0 ? Math.round((Number(item.count) / total) * 100) : 0;
+      
+      return {
+        location: item.location,
+        count: Number(item.count),
+        percentage,
+      };
+    });
   }
 }
 

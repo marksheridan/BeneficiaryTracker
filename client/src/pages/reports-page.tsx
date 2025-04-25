@@ -14,12 +14,20 @@ export default function ReportsPage() {
   const { data: distribution, isLoading: isDistributionLoading } = useQuery({
     queryKey: ["/api/dashboard/scheme-distribution"],
   });
-
-  const isLoading = isStatsLoading || isDistributionLoading;
-
-  const COLORS = ['#3B82F6', '#10B981', '#6366F1', '#F59E0B', '#EF4444'];
   
-  const completionRate = 68; // Hardcoded for now, could be calculated from the API
+  const { data: locationData, isLoading: isLocationLoading } = useQuery({
+    queryKey: ["/api/dashboard/location-distribution"],
+  });
+
+  const isLoading = isStatsLoading || isDistributionLoading || isLocationLoading;
+
+  const COLORS = ['#3B82F6', '#10B981', '#6366F1', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#6D28D9', '#0EA5E9', '#14B8A6'];
+  
+  // Calculate completion rate based on completed vs pending schemes
+  const completedSchemes = stats?.completedSchemes || 0;
+  const pendingSanctions = stats?.pendingSanctions || 0;
+  const totalSanctions = completedSchemes + pendingSanctions;
+  const completionRate = totalSanctions > 0 ? Math.round((completedSchemes / totalSanctions) * 100) : 0;
 
   return (
     <AppLayout>
@@ -39,6 +47,7 @@ export default function ReportsPage() {
                 <TabsList className="mb-6">
                   <TabsTrigger value="distribution">Scheme Distribution</TabsTrigger>
                   <TabsTrigger value="completions">Scheme Completions</TabsTrigger>
+                  <TabsTrigger value="locations">Location Distribution</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="distribution">
