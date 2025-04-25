@@ -16,6 +16,7 @@ declare global {
       password: string;
       fullName: string;
       role: string;
+      status: string;
       createdAt: Date;
     }
   }
