@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -30,7 +30,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sanction, Beneficiary, SchemeSubComponent } from "@shared/schema";
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 // Form schema
 const sanctionSchema = z.object({
@@ -56,7 +57,8 @@ export function SanctionForm({
 }: SanctionFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [beneficiariesWithOngoingSanctions, setBeneficiariesWithOngoingSanctions] = useState<number[]>([]);
+  
   // Fetch all beneficiaries
   const { data: beneficiaries, isLoading: isBeneficiariesLoading } = useQuery<{data: Beneficiary[]}>({
     queryKey: ["/api/beneficiaries", 1, "", 1000],
@@ -73,6 +75,37 @@ export function SanctionForm({
   const { data: subComponents, isLoading: isSubComponentsLoading } = useQuery<SchemeSubComponent[]>({
     queryKey: ["/api/scheme-sub-components"],
   });
+  
+  // Check beneficiaries for ongoing sanctions
+  useEffect(() => {
+    const checkBeneficiaries = async () => {
+      if (beneficiaries?.data && !sanctionToEdit) {
+        const ongoingSanctionIds: number[] = [];
+        
+        // For each beneficiary, check if they have ongoing sanctions
+        for (const beneficiary of beneficiaries.data) {
+          try {
+            const res = await fetch(`/api/beneficiaries/${beneficiary.id}/has-ongoing-sanctions`, {
+              credentials: "include",
+            });
+            
+            if (res.ok) {
+              const data = await res.json();
+              if (data.hasOngoingSanctions) {
+                ongoingSanctionIds.push(beneficiary.id);
+              }
+            }
+          } catch (error) {
+            console.error(`Error checking sanctions for beneficiary ${beneficiary.id}:`, error);
+          }
+        }
+        
+        setBeneficiariesWithOngoingSanctions(ongoingSanctionIds);
+      }
+    };
+    
+    checkBeneficiaries();
+  }, [beneficiaries?.data, sanctionToEdit]);
 
   // Setup form with default values
   const form = useForm<SanctionFormValues>({
@@ -189,11 +222,36 @@ export function SanctionForm({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {beneficiaries?.data?.map((beneficiary) => (
-                          <SelectItem key={beneficiary.id} value={beneficiary.id.toString()}>
-                            {beneficiary.firstName} {beneficiary.lastName} ({beneficiary.houseId})
-                          </SelectItem>
-                        ))}
+                        {!sanctionToEdit && beneficiariesWithOngoingSanctions.length > 0 && (
+                          <div className="px-2 py-2 text-xs text-amber-600 flex items-center">
+                            <AlertTriangle className="h-4 w-4 mr-1" />
+                            Beneficiaries with ongoing schemes cannot be selected
+                          </div>
+                        )}
+                        {beneficiaries?.data?.map((beneficiary) => {
+                          const hasOngoingSanction = beneficiariesWithOngoingSanctions.includes(beneficiary.id);
+                          const isDisabled = !sanctionToEdit && hasOngoingSanction;
+                          
+                          return (
+                            <SelectItem 
+                              key={beneficiary.id} 
+                              value={beneficiary.id.toString()}
+                              disabled={isDisabled}
+                              className={isDisabled ? "opacity-50 cursor-not-allowed" : ""}
+                            >
+                              <div className="flex items-center justify-between w-full">
+                                <span>
+                                  {beneficiary.firstName} {beneficiary.lastName} ({beneficiary.houseId})
+                                </span>
+                                {isDisabled && (
+                                  <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-600 border-amber-200">
+                                    Ongoing
+                                  </Badge>
+                                )}
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
                       </SelectContent>
                     </Select>
                     <FormMessage />

@@ -364,6 +364,16 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  async hasBeneficiaryOngoingSanctions(beneficiaryId: number): Promise<boolean> {
+    const result = await db.select().from(sanctions)
+      .where(and(
+        eq(sanctions.beneficiaryId, beneficiaryId),
+        eq(sanctions.status, "ongoing")
+      ));
+      
+    return result.length > 0;
+  }
+
   async updateSanction(
     id: number,
     sanction: Partial<InsertSanction>

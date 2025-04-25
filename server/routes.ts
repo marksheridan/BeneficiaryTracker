@@ -276,6 +276,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch sanctions for beneficiary" });
     }
   });
+  
+  app.get("/api/beneficiaries/:id/has-ongoing-sanctions", isAuthenticated, async (req, res) => {
+    try {
+      const beneficiaryId = parseInt(req.params.id);
+      if (isNaN(beneficiaryId)) {
+        return res.status(400).json({ message: "Invalid beneficiary ID" });
+      }
+      
+      const hasOngoingSanctions = await storage.hasBeneficiaryOngoingSanctions(beneficiaryId);
+      res.json({ hasOngoingSanctions });
+    } catch (error) {
+      console.error("Error checking ongoing sanctions:", error);
+      res.status(500).json({ message: "Failed to check ongoing sanctions" });
+    }
+  });
 
   app.get("/api/sanctions/:id", isAuthenticated, async (req, res) => {
     try {
@@ -303,6 +318,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         sanctionedById: req.user.id,
       });
+      
+      // Check if beneficiary already has ongoing sanctions
+      const hasOngoingSanctions = await storage.hasBeneficiaryOngoingSanctions(validated.beneficiaryId);
+      if (hasOngoingSanctions) {
+        return res.status(400).json({ 
+          message: "Cannot create a new sanction for this beneficiary because they already have an ongoing sanction."
+        });
+      }
       
       const sanction = await storage.createSanction(validated);
       
