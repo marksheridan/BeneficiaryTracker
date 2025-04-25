@@ -103,7 +103,7 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: SidebarProps) {
               <ChevronRight className="h-5 w-5 text-primary" />
             </div>
             <span className="text-lg font-semibold text-sidebar-foreground">
-              Scheme Manager
+              SPVS Portal
             </span>
           </div>
           <button
@@ -116,19 +116,19 @@ export function Sidebar({ isMobileOpen, setIsMobileOpen }: SidebarProps) {
 
         <nav className="mt-5 px-2 flex-1 overflow-y-auto">
           {navItems.map((item) => (
-            <Link key={item.path} href={item.path}>
-              <a
-                className={cn(
-                  "group flex items-center px-2 py-2 text-base font-medium rounded-md mb-1",
-                  isActive(item.path)
-                    ? "bg-sidebar-accent text-sidebar-foreground"
-                    : "text-gray-300 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
-                )}
-                onClick={() => setIsMobileOpen(false)}
-              >
-                {item.icon}
-                {item.label}
-              </a>
+            <Link 
+              key={item.path} 
+              href={item.path}
+              className={cn(
+                "group flex items-center px-2 py-2 text-base font-medium rounded-md mb-1",
+                isActive(item.path)
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-gray-300 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+              )}
+              onClick={() => setIsMobileOpen(false)}
+            >
+              {item.icon}
+              {item.label}
             </Link>
           ))}
         </nav>

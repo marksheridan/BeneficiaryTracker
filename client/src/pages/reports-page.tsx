@@ -52,19 +52,19 @@ export default function ReportsPage() {
                               data={distribution}
                               cx="50%"
                               cy="50%"
-                              labelLine={false}
-                              outerRadius={80}
+                              labelLine={true}
+                              outerRadius={70}
                               fill="#8884d8"
                               dataKey="percentage"
                               nameKey="name"
-                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                             >
                               {distribution?.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip />
-                            <Legend />
+                            <Tooltip formatter={(value, name) => [`${value}%`, name]} />
+                            <Legend layout="vertical" verticalAlign="middle" align="right" />
                           </PieChart>
                         </ResponsiveContainer>
                       </div>
@@ -126,12 +126,18 @@ export default function ReportsPage() {
                             margin={{
                               top: 5,
                               right: 30,
-                              left: 20,
-                              bottom: 5,
+                              left: 40,
+                              bottom: 30,
                             }}
                           >
                             <CartesianGrid strokeDasharray="3 3" />
-                            <XAxis dataKey="name" />
+                            <XAxis 
+                              dataKey="name" 
+                              angle={-45} 
+                              textAnchor="end" 
+                              height={70}
+                              interval={0}
+                            />
                             <YAxis />
                             <Tooltip />
                             <Legend />
