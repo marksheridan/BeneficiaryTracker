@@ -433,19 +433,11 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
       .where(conditions);
       
-      // Apply same condition to count query
+      // Apply same conditions to count query - reuse the conditions we created above
       countQuery = db.select({ count: count() })
         .from(sanctions)
         .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
-        .where(
-          or(
-            sql`${beneficiaries.firstName} ILIKE ${searchText}`,
-            sql`${beneficiaries.lastName} ILIKE ${searchText}`,
-            sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
-          )
-        )
-        // Apply status filter to the count query if needed
-        .where(status && status !== 'all' ? eq(sanctions.status, status) : undefined);
+        .where(conditions);
     }
     
     const data = await query.limit(limit).offset(offset).orderBy(desc(sanctions.createdAt));
