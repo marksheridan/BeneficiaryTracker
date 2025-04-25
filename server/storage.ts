@@ -69,6 +69,7 @@ export interface IStorage {
   createInstallment(installment: InsertInstallment): Promise<Installment>;
   getInstallment(id: number): Promise<Installment | undefined>;
   getSanctionInstallments(sanctionId: number): Promise<Installment[]>;
+  updateInstallmentStatus(id: number, status: string): Promise<Installment | undefined>;
   updateSanctionStatus(sanctionId: number): Promise<Sanction | undefined>;
   
   // Dashboard stats
@@ -379,13 +380,33 @@ export class DatabaseStorage implements IStorage {
       .where(eq(installments.sanctionId, sanctionId))
       .orderBy(asc(installments.installmentNumber));
   }
+  
+  async updateInstallmentStatus(id: number, status: string): Promise<Installment | undefined> {
+    const result = await db
+      .update(installments)
+      .set({ 
+        status, 
+        updatedAt: new Date() 
+      })
+      .where(eq(installments.id, id))
+      .returning();
+    
+    return result[0];
+  }
 
   async updateSanctionStatus(sanctionId: number): Promise<Sanction | undefined> {
     // Get all installments for this sanction
     const sanctionInstallments = await this.getSanctionInstallments(sanctionId);
     
-    // Check if we have all 3 installments
-    const status = sanctionInstallments.length >= 3 ? "completed" : "ongoing";
+    // Check if we have all 3 installments and all are paid
+    let status = "ongoing";
+    if (sanctionInstallments.length >= 3) {
+      // Check if all installments are marked as paid
+      const allPaid = sanctionInstallments.every(installment => installment.status === "paid");
+      if (allPaid) {
+        status = "completed";
+      }
+    }
     
     // Update the sanction status
     const result = await db

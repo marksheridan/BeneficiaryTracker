@@ -154,6 +154,7 @@ export const installments = pgTable("installments", {
   amount: doublePrecision("amount").notNull(),
   releasedById: integer("released_by_id").notNull().references(() => users.id),
   releaseDate: timestamp("release_date").defaultNow().notNull(),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => {
@@ -167,6 +168,9 @@ export const insertInstallmentSchema = createInsertSchema(installments, {
   installmentNumber: (schema) => schema.positive("Installment number must be a positive number"),
   amount: (schema) => schema.positive("Amount must be a positive number"),
   releasedById: (schema) => schema.positive("Released by ID is required"),
+  status: (schema) => schema.refine(val => ['pending', 'paid'].includes(val), {
+    message: "Status must be either 'pending' or 'paid'"
+  }),
 });
 
 export const installmentsRelations = relations(installments, ({ one }) => ({

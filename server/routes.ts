@@ -387,6 +387,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to create installment" });
     }
   });
+  
+  // Update installment status
+  app.patch("/api/installments/:id", isAuthenticated, async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Not authenticated" });
+      }
+      
+      const id = parseInt(req.params.id);
+      const { status } = req.body;
+      
+      if (!['pending', 'paid'].includes(status)) {
+        return res.status(400).json({ message: "Status must be either 'pending' or 'paid'" });
+      }
+      
+      const installment = await storage.updateInstallmentStatus(id, status);
+      
+      if (!installment) {
+        return res.status(404).json({ message: "Installment not found" });
+      }
+      
+      // If installment is marked as paid, check if we need to update sanction status
+      if (status === 'paid') {
+        await storage.updateSanctionStatus(installment.sanctionId);
+      }
+      
+      res.status(200).json(installment);
+    } catch (error) {
+      console.error("Error updating installment:", error);
+      res.status(500).json({ message: "Failed to update installment" });
+    }
+  });
 
   // Dashboard Stats
   app.get("/api/dashboard/stats", isAuthenticated, async (req, res) => {
