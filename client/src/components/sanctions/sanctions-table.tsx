@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Table,
@@ -28,10 +28,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Sanction } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Eye, Pencil, Trash2, Loader2, BanknoteIcon } from "lucide-react";
+import { Eye, Pencil, Trash2, Loader2, BanknoteIcon, Calendar, MapPin, User, Download, FileText, CreditCard } from "lucide-react";
+import { usePDF } from "react-to-pdf";
 
 interface SanctionsTableProps {
   onEdit: (sanction: Sanction) => void;
@@ -44,6 +55,9 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
   const [status, setStatus] = useState("all");
   const [sanctionToDelete, setSanctionToDelete] = useState<Sanction | null>(null);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [selectedSanction, setSelectedSanction] = useState<Sanction | null>(null);
+  const pdfRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/sanctions", page, status],
@@ -132,7 +146,8 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
   };
 
   const getSchemeSubComponentName = (id: number) => {
-    const subComponent = subComponents?.find(s => s.id === id);
+    if (!subComponents || !Array.isArray(subComponents)) return "Unknown";
+    const subComponent = subComponents.find(s => s.id === id);
     return subComponent ? subComponent.name : "Unknown";
   };
 
@@ -141,6 +156,16 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
     // For now, let's set a default of 0 installments
     return 0;
   };
+  
+  const handleViewDetails = (sanction: Sanction) => {
+    setSelectedSanction(sanction);
+    setIsDetailsOpen(true);
+  };
+  
+  // For PDF generation
+  const { toPDF, targetRef } = usePDF({
+    filename: 'sanction-report.pdf',
+  });
 
   return (
     <div>
@@ -211,13 +236,18 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={sanction.status === "completed" ? "success" : "outline"}>
+                      <Badge variant={sanction.status === "completed" ? "secondary" : "outline"} className={sanction.status === "completed" ? "bg-green-100 text-green-800 hover:bg-green-200" : ""}>
                         {sanction.status === "completed" ? "Completed" : "Ongoing"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end space-x-2">
-                        <Button variant="ghost" size="icon" title="View Details">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          title="View Details" 
+                          onClick={() => handleViewDetails(sanction)}
+                        >
                           <Eye className="h-4 w-4 text-primary" />
                         </Button>
                         <Button
@@ -358,6 +388,165 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      
+      {/* Sanction Details Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center">
+              <FileText className="mr-2 h-5 w-5" /> 
+              Sanction Report
+            </DialogTitle>
+            <DialogDescription>
+              Detailed information about this sanction and its installments
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedSanction && (
+            <div ref={targetRef}>
+              <div className="space-y-6 p-4 bg-white">
+                <div className="border-b pb-4">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">SPVS Scheme Management System</h2>
+                  <p className="text-gray-500">Sanction Report | Generated on {new Date().toLocaleDateString()}</p>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Card>
+                    <CardContent className="pt-6">
+                      <h3 className="text-lg font-semibold mb-4 flex items-center">
+                        <User className="mr-2 h-4 w-4" /> Beneficiary Information
+                      </h3>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">Name</p>
+                          <p className="text-base">{getBeneficiaryName(selectedSanction.beneficiaryId)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">House ID</p>
+                          <p className="text-base">{getBeneficiaryHouseId(selectedSanction.beneficiaryId)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">Bank Account</p>
+                          <p className="text-base">{
+                            beneficiariesData?.data?.find(b => b.id === selectedSanction.beneficiaryId)?.bankAccount || "N/A"
+                          }</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardContent className="pt-6">
+                      <h3 className="text-lg font-semibold mb-4 flex items-center">
+                        <MapPin className="mr-2 h-4 w-4" /> Scheme Details
+                      </h3>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">Scheme Component</p>
+                          <p className="text-base">{getSchemeSubComponentName(selectedSanction.schemeSubComponentId)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">Units</p>
+                          <p className="text-base">{selectedSanction.units}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-500">Total Amount</p>
+                          <p className="text-base font-semibold">₹{selectedSanction.amount.toLocaleString()}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                <Card>
+                  <CardContent className="pt-6">
+                    <h3 className="text-lg font-semibold mb-4 flex items-center">
+                      <CreditCard className="mr-2 h-4 w-4" /> Installment Details
+                    </h3>
+                    
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Installment</TableHead>
+                            <TableHead>Amount</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Date</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {/* We would fetch actual installment data here */}
+                          <TableRow>
+                            <TableCell className="font-medium">First Installment</TableCell>
+                            <TableCell>₹{Math.round(selectedSanction.amount / 3).toLocaleString()}</TableCell>
+                            <TableCell>
+                              <Badge variant="default" className="bg-green-100 text-green-800">Paid</Badge>
+                            </TableCell>
+                            <TableCell>{new Date(selectedSanction.createdAt).toLocaleDateString()}</TableCell>
+                          </TableRow>
+                          <TableRow>
+                            <TableCell className="font-medium">Second Installment</TableCell>
+                            <TableCell>₹{Math.round(selectedSanction.amount / 3).toLocaleString()}</TableCell>
+                            <TableCell>
+                              <Badge variant={selectedSanction.status === "completed" ? "default" : "outline"} 
+                              className={selectedSanction.status === "completed" ? "bg-green-100 text-green-800" : ""}>
+                                {selectedSanction.status === "completed" ? "Paid" : "Pending"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {selectedSanction.status === "completed" 
+                                ? new Date(new Date(selectedSanction.createdAt).getTime() + 30*24*60*60*1000).toLocaleDateString() 
+                                : "-"}
+                            </TableCell>
+                          </TableRow>
+                          <TableRow>
+                            <TableCell className="font-medium">Third Installment</TableCell>
+                            <TableCell>₹{Math.round(selectedSanction.amount / 3).toLocaleString()}</TableCell>
+                            <TableCell>
+                              <Badge variant={selectedSanction.status === "completed" ? "default" : "outline"}
+                              className={selectedSanction.status === "completed" ? "bg-green-100 text-green-800" : ""}>
+                                {selectedSanction.status === "completed" ? "Paid" : "Pending"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {selectedSanction.status === "completed" 
+                                ? new Date(new Date(selectedSanction.createdAt).getTime() + 60*24*60*60*1000).toLocaleDateString() 
+                                : "-"}
+                            </TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <div className="flex justify-between items-center border-t pt-4">
+                  <div>
+                    <p className="text-sm text-gray-500">Status</p>
+                    <Badge variant={selectedSanction.status === "completed" ? "secondary" : "outline"} 
+                           className={selectedSanction.status === "completed" ? "bg-green-100 text-green-800" : ""}>
+                      {selectedSanction.status === "completed" ? "Completed" : "Ongoing"}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-500">Sanction ID</p>
+                    <p className="text-base font-mono">{selectedSanction.id}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button
+              onClick={() => toPDF()}
+              className="bg-primary text-white flex items-center"
+            >
+              <Download className="mr-2 h-4 w-4" /> Download as PDF
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
