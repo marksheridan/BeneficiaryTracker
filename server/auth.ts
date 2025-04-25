@@ -100,9 +100,20 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
-      // Determine user status - if admin is creating, they can set status directly.
-      // Otherwise, new users are inactive by default
-      const userStatus = isAdminRequest && req.body.status ? req.body.status : 'inactive';
+      // Determine user status:
+      // 1. If admin is creating a user, they can set status directly
+      // 2. If it's a normal registration and the role is 'admin', make it active
+      // 3. Otherwise, for staff users, default to inactive and require admin approval
+      let userStatus = 'inactive';
+      
+      if (isAdminRequest && req.body.status) {
+        // Admin is creating a user and specified a status
+        userStatus = req.body.status;
+      } else if (req.body.role === 'admin') {
+        // Admin accounts should always be active by default
+        userStatus = 'active';
+      }
+      // else: default status 'inactive' for staff users
       
       const user = await storage.createUser({
         ...req.body,

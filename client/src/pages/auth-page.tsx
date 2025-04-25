@@ -17,6 +17,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Redirect } from "wouter";
 import { GitBranch, Users, File } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Login schema
 const loginSchema = z.object({
@@ -195,6 +202,8 @@ export default function AuthPage() {
                         </FormItem>
                       )}
                     />
+
+
 
                     <Button
                       type="submit"

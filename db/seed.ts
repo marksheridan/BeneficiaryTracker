@@ -45,6 +45,7 @@ async function seed() {
           password: adminPassword,
           fullName: "Administrator",
           role: "admin",
+          status: "active", // Admin users should be active by default
         })
         .returning();
       admin = newAdmin;
@@ -68,6 +69,7 @@ async function seed() {
         password: staffPassword,
         fullName: "Amit Sharma",
         role: "staff",
+        status: "active", // Set staff users to active by default for seed data
       });
     }
     
@@ -77,6 +79,7 @@ async function seed() {
         password: staffPassword,
         fullName: "Vikram Singh",
         role: "staff",
+        status: "active", // Set staff users to active by default for seed data
       });
     }
 
