@@ -59,13 +59,18 @@ export function BeneficiaryForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const districts = [
-    "Patna",
-    "Delhi",
-    "Mumbai",
-    "Bangalore",
-    "Hyderabad",
-    "Chennai",
-    "Kolkata",
+    "East Khasi Hills",
+    "West Khasi Hills",
+    "South West Khasi Hills",
+    "Ri-Bhoi",
+    "West Jaintia Hills",
+    "East Jaintia Hills",
+    "East Garo Hills",
+    "West Garo Hills",
+    "North Garo Hills",
+    "South West Garo Hills",
+    "South Garo Hills",
+    "Eastern West Khasi Hills"
   ];
 
   // Setup form with default values

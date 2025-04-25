@@ -162,7 +162,7 @@ async function seed() {
           houseId: "HOUSE-2023-0001",
           bankAccount: "XXXX-XXXX-1234",
           pincode: "800001",
-          district: "Patna",
+          district: "East Khasi Hills",
         })
         .returning();
 
