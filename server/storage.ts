@@ -285,7 +285,7 @@ export class DatabaseStorage implements IStorage {
           sanctionId: newSanction.id,
           installmentNumber: i + 1,
           amount: installmentAmounts[i],
-          releaseDate: new Date().toISOString(),
+          releaseDate: new Date(),
           releasedById: newSanction.sanctionedById,
           status: "pending"
         });

@@ -30,8 +30,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Sanction, Beneficiary, SchemeSubComponent } from "@shared/schema";
-import { AlertTriangle, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
 
 // Form schema
 const sanctionSchema = z.object({
@@ -260,12 +259,6 @@ export function SanctionForm({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {!sanctionToEdit && beneficiariesWithOngoingSanctions.length > 0 && (
-                          <div className="px-2 py-2 text-xs text-amber-600 flex items-center">
-                            <AlertTriangle className="h-4 w-4 mr-1" />
-                            Beneficiaries with ongoing schemes cannot be selected
-                          </div>
-                        )}
                         {beneficiaries?.data?.map((beneficiary) => {
                           const hasOngoingSanction = beneficiariesWithOngoingSanctions.includes(beneficiary.id);
                           const isDisabled = !sanctionToEdit && hasOngoingSanction;
@@ -275,18 +268,8 @@ export function SanctionForm({
                               key={beneficiary.id} 
                               value={beneficiary.id.toString()}
                               disabled={isDisabled}
-                              className={isDisabled ? "opacity-50 cursor-not-allowed" : ""}
                             >
-                              <div className="flex items-center justify-between w-full">
-                                <span>
-                                  {beneficiary.firstName} {beneficiary.lastName} ({beneficiary.houseId})
-                                </span>
-                                {isDisabled && (
-                                  <Badge variant="outline" className="ml-2 bg-amber-50 text-amber-600 border-amber-200">
-                                    Ongoing
-                                  </Badge>
-                                )}
-                              </div>
+                              {beneficiary.firstName} {beneficiary.lastName} ({beneficiary.houseId})
                             </SelectItem>
                           );
                         })}
