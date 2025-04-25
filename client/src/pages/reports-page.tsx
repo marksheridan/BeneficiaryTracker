@@ -157,6 +157,113 @@ export default function ReportsPage() {
                     </div>
                   </div>
                 </TabsContent>
+                
+                <TabsContent value="locations">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Top Locations Distribution</h3>
+                      <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={locationData}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={true}
+                              outerRadius={70}
+                              fill="#8884d8"
+                              dataKey="percentage"
+                              nameKey="location"
+                              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                            >
+                              {locationData?.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value, name) => [`${value}%`, name]} />
+                            <Legend layout="vertical" verticalAlign="middle" align="right" />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      
+                      <div className="mt-6">
+                        <h3 className="text-lg font-medium mb-4">Location Bar Chart</h3>
+                        <div className="h-64">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={locationData}
+                              margin={{
+                                top: 5,
+                                right: 20,
+                                left: 20,
+                                bottom: 30,
+                              }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis 
+                                dataKey="location" 
+                                angle={-45} 
+                                textAnchor="end" 
+                                height={70}
+                                interval={0}
+                              />
+                              <YAxis />
+                              <Tooltip />
+                              <Bar dataKey="count" name="Number of Sanctions" fill="#3B82F6">
+                                {locationData?.map((entry, index) => (
+                                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                ))}
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h3 className="text-lg font-medium mb-4">Location-wise Sanctions</h3>
+                      <div className="space-y-4">
+                        {locationData?.map((item, index) => (
+                          <div key={index}>
+                            <div className="flex items-center justify-between">
+                              <div className="text-sm font-medium text-gray-900">{item.location || 'Unknown'}</div>
+                              <div className="text-sm font-medium text-gray-500">{item.count} sanctions</div>
+                            </div>
+                            <div className="mt-2 w-full bg-gray-200 rounded-full h-2.5">
+                              <div 
+                                className={`h-2.5 rounded-full`} 
+                                style={{ 
+                                  width: `${item.percentage}%`,
+                                  backgroundColor: COLORS[index % COLORS.length]
+                                }}
+                              ></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <div className="mt-6 p-6 bg-gray-50 rounded-lg">
+                        <h3 className="text-lg font-medium mb-4">Location Statistics</h3>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="bg-blue-50 p-4 rounded-lg text-center">
+                            <div className="text-2xl font-bold text-blue-600">
+                              {locationData?.length || 0}
+                            </div>
+                            <div className="text-gray-500 text-sm">Unique Locations</div>
+                          </div>
+                          <div className="bg-green-50 p-4 rounded-lg text-center">
+                            <div className="text-2xl font-bold text-green-600">
+                              {locationData && locationData.length > 0 
+                                ? locationData[0].location 
+                                : 'N/A'}
+                            </div>
+                            <div className="text-gray-500 text-sm">Top Location</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
               </Tabs>
             )}
           </CardContent>
