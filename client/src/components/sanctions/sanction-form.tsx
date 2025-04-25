@@ -275,26 +275,48 @@ export function SanctionForm({
   const onSubmit = (data: SanctionFormValues) => {
     setIsSubmitting(true);
     
-    // Validate custom installment amounts
-    if (!sanctionToEdit && data.installmentDistribution === "custom") {
-      const totalAmount = data.amount;
-      let installmentSum = 0;
+    // Validate installment amounts for both create and edit
+    const totalAmount = data.amount;
+    let installmentSum = 0;
+    
+    // For new sanctions with custom distribution or for editing existing sanctions
+    if ((!sanctionToEdit && data.installmentDistribution === "custom") || sanctionToEdit) {
+      // For new sanctions, check based on selected installment count
+      // For editing, check all existing installments
+      const count = sanctionToEdit ? existingInstallments.length : data.installmentCount;
       
-      if (data.installmentCount >= 1) {
-        installmentSum += data.installment1Amount || 0;
-      }
-      if (data.installmentCount >= 2) {
-        installmentSum += data.installment2Amount || 0;
-      }
-      if (data.installmentCount >= 3) {
-        installmentSum += data.installment3Amount || 0;
+      if (count >= 1) {
+        // Skip validation for paid installments when editing
+        if (sanctionToEdit && isInstallmentPaid(0)) {
+          installmentSum += existingInstallments[0].amount || 0;
+        } else {
+          installmentSum += data.installment1Amount || 0;
+        }
       }
       
-      // Check if custom installment amounts sum up correctly
+      if (count >= 2) {
+        // Skip validation for paid installments when editing
+        if (sanctionToEdit && isInstallmentPaid(1)) {
+          installmentSum += existingInstallments[1].amount || 0;
+        } else {
+          installmentSum += data.installment2Amount || 0;
+        }
+      }
+      
+      if (count >= 3) {
+        // Skip validation for paid installments when editing
+        if (sanctionToEdit && isInstallmentPaid(2)) {
+          installmentSum += existingInstallments[2].amount || 0;
+        } else {
+          installmentSum += data.installment3Amount || 0;
+        }
+      }
+      
+      // Check if installment amounts sum up correctly
       if (Math.abs(totalAmount - installmentSum) > 0.01) {
         toast({
           title: "Validation Error",
-          description: `The sum of installment amounts (${installmentSum}) must equal the total sanction amount (${totalAmount})`,
+          description: `The sum of installment amounts (${installmentSum.toFixed(2)}) must equal the total sanction amount (${totalAmount.toFixed(2)})`,
           variant: "destructive",
         });
         setIsSubmitting(false);
