@@ -59,6 +59,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/beneficiaries", isAuthenticated, async (req, res) => {
     try {
       const validated = insertBeneficiarySchema.parse(req.body);
+      
+      // Check if houseId is already in use
+      const existingHouseId = await storage.getBeneficiaryByHouseId(validated.houseId);
+      if (existingHouseId) {
+        return res.status(400).json({ message: "House ID is already in use by another beneficiary" });
+      }
+      
+      // Check if bankAccount is already in use
+      const existingBankAccount = await storage.getBeneficiaryByBankAccount(validated.bankAccount);
+      if (existingBankAccount) {
+        return res.status(400).json({ message: "Bank account number is already in use by another beneficiary" });
+      }
+      
       const beneficiary = await storage.createBeneficiary(validated);
       
       res.status(201).json(beneficiary);
@@ -75,6 +88,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const validated = insertBeneficiarySchema.partial().parse(req.body);
+      
+      // If updating houseId, check it's not already used by another beneficiary
+      if (validated.houseId) {
+        const existingHouseId = await storage.getBeneficiaryByHouseId(validated.houseId);
+        if (existingHouseId && existingHouseId.id !== id) {
+          return res.status(400).json({ message: "House ID is already in use by another beneficiary" });
+        }
+      }
+      
+      // If updating bankAccount, check it's not already used by another beneficiary
+      if (validated.bankAccount) {
+        const existingBankAccount = await storage.getBeneficiaryByBankAccount(validated.bankAccount);
+        if (existingBankAccount && existingBankAccount.id !== id) {
+          return res.status(400).json({ message: "Bank account number is already in use by another beneficiary" });
+        }
+      }
       
       const beneficiary = await storage.updateBeneficiary(id, validated);
       

@@ -38,6 +38,8 @@ export interface IStorage {
   // Beneficiary operations
   createBeneficiary(beneficiary: InsertBeneficiary): Promise<Beneficiary>;
   getBeneficiary(id: number): Promise<Beneficiary | undefined>;
+  getBeneficiaryByHouseId(houseId: string): Promise<Beneficiary | undefined>;
+  getBeneficiaryByBankAccount(bankAccount: string): Promise<Beneficiary | undefined>;
   getAllBeneficiaries(page?: number, limit?: number, search?: string): Promise<{ data: Beneficiary[], total: number }>;
   updateBeneficiary(id: number, beneficiary: Partial<InsertBeneficiary>): Promise<Beneficiary | undefined>;
   deleteBeneficiary(id: number): Promise<boolean>;
@@ -141,6 +143,16 @@ export class DatabaseStorage implements IStorage {
 
   async getBeneficiary(id: number): Promise<Beneficiary | undefined> {
     const result = await db.select().from(beneficiaries).where(eq(beneficiaries.id, id)).limit(1);
+    return result[0];
+  }
+  
+  async getBeneficiaryByHouseId(houseId: string): Promise<Beneficiary | undefined> {
+    const result = await db.select().from(beneficiaries).where(eq(beneficiaries.houseId, houseId)).limit(1);
+    return result[0];
+  }
+  
+  async getBeneficiaryByBankAccount(bankAccount: string): Promise<Beneficiary | undefined> {
+    const result = await db.select().from(beneficiaries).where(eq(beneficiaries.bankAccount, bankAccount)).limit(1);
     return result[0];
   }
 
