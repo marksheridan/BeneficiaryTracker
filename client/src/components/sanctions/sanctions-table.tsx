@@ -490,83 +490,11 @@ export function SanctionsTable({ onEdit, onAddInstallment }: SanctionsTableProps
                     </h3>
                     
                     <div className="overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Installment</TableHead>
-                            <TableHead>Amount</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead>Release Date</TableHead>
-                            <TableHead>Actions</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {/* Fetch and display actual installments */}
-                          {(() => {
-                            const { data: installments, isLoading } = useQuery({
-                              queryKey: [`/api/sanctions/${selectedSanction.id}/installments`],
-                              queryFn: async () => {
-                                const res = await fetch(`/api/sanctions/${selectedSanction.id}/installments`, {
-                                  credentials: "include",
-                                });
-                                if (!res.ok) throw new Error("Failed to fetch installments");
-                                return res.json();
-                              }
-                            });
-                            
-                            if (isLoading) {
-                              return (
-                                <TableRow>
-                                  <TableCell colSpan={5} className="text-center py-4">
-                                    <Loader2 className="h-5 w-5 animate-spin mx-auto" />
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            }
-                            
-                            if (!installments || installments.length === 0) {
-                              return (
-                                <TableRow>
-                                  <TableCell colSpan={5} className="text-center py-4 text-gray-500">
-                                    No installments found
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            }
-                            
-                            return installments.map((installment: Installment) => (
-                              <TableRow key={installment.id}>
-                                <TableCell className="font-medium">
-                                  {installment.installmentNumber === 1 && "First Installment"}
-                                  {installment.installmentNumber === 2 && "Second Installment"}
-                                  {installment.installmentNumber === 3 && "Third Installment"}
-                                </TableCell>
-                                <TableCell>₹{installment.amount.toLocaleString()}</TableCell>
-                                <TableCell>
-                                  <Badge 
-                                    variant={installment.status === "paid" ? "default" : "outline"} 
-                                    className={installment.status === "paid" ? "bg-green-100 text-green-800" : ""}
-                                  >
-                                    {installment.status === "paid" ? "Paid" : "Pending"}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>{new Date(installment.releaseDate).toLocaleDateString()}</TableCell>
-                                <TableCell>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => handleUpdateInstallment(installment)}
-                                    disabled={installment.status === "paid" && selectedSanction.status === "completed"}
-                                    className="text-xs"
-                                  >
-                                    Update Status
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            ));
-                          })()}
-                        </TableBody>
-                      </Table>
+                      <InstallmentsTable 
+                        sanctionId={selectedSanction.id} 
+                        onUpdateInstallment={handleUpdateInstallment}
+                        sanctionStatus={selectedSanction.status}
+                      />
                     </div>
                   </CardContent>
                 </Card>
