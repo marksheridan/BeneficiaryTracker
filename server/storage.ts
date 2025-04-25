@@ -403,8 +403,21 @@ export class DatabaseStorage implements IStorage {
         query = query.where(eq(sanctions.status, status));
       }
       
-      // We need to transform the joined result back to a sanctions-only list
-      query = query.select({
+      // We need to execute with just the sanctions fields
+      // Instead of using select() on the query object, create a new query
+      // Create a conditions array for search conditions
+      const searchConditions = or(
+        sql`${beneficiaries.firstName} ILIKE ${searchText}`,
+        sql`${beneficiaries.lastName} ILIKE ${searchText}`,
+        sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
+      );
+      
+      // If status filter is present, add it to the conditions with AND
+      const conditions = status && status !== 'all' 
+        ? and(searchConditions, eq(sanctions.status, status))
+        : searchConditions;
+        
+      query = db.select({
         id: sanctions.id,
         beneficiaryId: sanctions.beneficiaryId,
         schemeSubComponentId: sanctions.schemeSubComponentId,
@@ -415,7 +428,10 @@ export class DatabaseStorage implements IStorage {
         status: sanctions.status,
         createdAt: sanctions.createdAt,
         updatedAt: sanctions.updatedAt
-      });
+      })
+      .from(sanctions)
+      .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
+      .where(conditions);
       
       // Apply same condition to count query
       countQuery = db.select({ count: count() })
@@ -427,12 +443,9 @@ export class DatabaseStorage implements IStorage {
             sql`${beneficiaries.lastName} ILIKE ${searchText}`,
             sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
           )
-        );
-        
-      // If status filter is also applied, maintain it
-      if (status && status !== 'all') {
-        countQuery = countQuery.where(eq(sanctions.status, status));
-      }
+        )
+        // Apply status filter to the count query if needed
+        .where(status && status !== 'all' ? eq(sanctions.status, status) : undefined);
     }
     
     const data = await query.limit(limit).offset(offset).orderBy(desc(sanctions.createdAt));

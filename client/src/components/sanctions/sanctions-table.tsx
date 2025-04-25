@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   const { toast } = useToast();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("all");
+  const [searchTerm, setSearchTerm] = useState("");
   const [sanctionToDelete, setSanctionToDelete] = useState<Sanction | null>(null);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -66,10 +68,11 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   const pdfRef = useRef<HTMLDivElement>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/sanctions", page, status],
+    queryKey: ["/api/sanctions", page, status, searchTerm],
     queryFn: async () => {
       const statusParam = status !== "all" ? `&status=${status}` : "";
-      const res = await fetch(`/api/sanctions?page=${page}&limit=10${statusParam}`, {
+      const searchParam = searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : "";
+      const res = await fetch(`/api/sanctions?page=${page}&limit=10${statusParam}${searchParam}`, {
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to fetch sanctions");
@@ -265,7 +268,29 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   return (
     <div>
       <div className="p-4 border-b border-gray-200">
-        <div className="flex justify-end">
+        <div className="flex justify-between items-center">
+          <div className="relative w-64">
+            <input
+              type="text"
+              placeholder="Search beneficiary name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && setPage(1)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            />
+            <div className="absolute left-3 top-2.5 text-gray-400">
+              <Search className="h-4 w-4" />
+            </div>
+            {searchTerm && (
+              <button 
+                onClick={() => setSearchTerm('')}
+                className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          
           <Select defaultValue={status} onValueChange={handleStatusChange}>
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Filter by status" />
