@@ -229,17 +229,36 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
         try {
           const res = await fetch(`/api/sanctions/${selectedSanction.id}`, {
             credentials: "include",
+            // Add cache-busting headers
+            headers: {
+              'Cache-Control': 'no-cache',
+              'Pragma': 'no-cache'
+            }
           });
           if (res.ok) {
             const sanctionData = await res.json();
+            // Update the selected sanction state with fresh data
             setSelectedSanction(sanctionData);
+            
+            // Also invalidate the related queries to ensure consistent data
+            queryClient.invalidateQueries({ queryKey: [`/api/sanctions/${selectedSanction.id}/installments`] });
           }
         } catch (error) {
           console.error("Error fetching updated sanction data:", error);
         }
       };
       
+      // Execute the fetch
       fetchSanctionData();
+      
+      // Set up an interval to refresh data while the dialog is open
+      const intervalId = setInterval(() => {
+        fetchSanctionData();
+        fetchInstallmentsForSanction(selectedSanction.id);
+      }, 1000); // Refresh every second while dialog is open
+      
+      // Clean up interval when dialog closes or component unmounts
+      return () => clearInterval(intervalId);
     }
   }, [isDetailsOpen, selectedSanction?.id]);
 

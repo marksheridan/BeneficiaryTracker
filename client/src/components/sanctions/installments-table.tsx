@@ -29,10 +29,18 @@ export function InstallmentsTable({
     queryFn: async () => {
       const res = await fetch(`/api/sanctions/${sanctionId}/installments`, {
         credentials: "include",
+        // Add cache-busting parameter to ensure fresh data
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
       });
       if (!res.ok) throw new Error("Failed to fetch installments");
       return res.json();
-    }
+    },
+    // Force refetch whenever the sanctionId changes
+    refetchOnMount: true,
+    refetchOnWindowFocus: true
   });
   
   if (isLoading) {
