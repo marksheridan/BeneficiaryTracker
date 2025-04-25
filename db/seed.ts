@@ -153,11 +153,11 @@ async function seed() {
 
       // Seed beneficiaries
       console.log("Seeding beneficiaries...");
-      const [rajesh] = await db
+      const [john] = await db
         .insert(beneficiaries)
         .values({
-          firstName: "Rajesh",
-          lastName: "Kumar",
+          firstName: "John",
+          lastName: "Smith",
           dob: new Date("1991-05-12"),
           houseId: "HOUSE-2023-0001",
           bankAccount: "XXXX-XXXX-1234",
@@ -166,11 +166,11 @@ async function seed() {
         })
         .returning();
 
-      const [priya] = await db
+      const [sarah] = await db
         .insert(beneficiaries)
         .values({
-          firstName: "Priya",
-          lastName: "Singh",
+          firstName: "Sarah",
+          lastName: "Johnson",
           dob: new Date("1995-08-28"),
           houseId: "HOUSE-2023-0002",
           bankAccount: "XXXX-XXXX-5678",
@@ -181,8 +181,8 @@ async function seed() {
 
       await db.insert(beneficiaries).values([
         {
-          firstName: "Mohammed",
-          lastName: "Ali",
+          firstName: "Michael",
+          lastName: "Brown",
           dob: new Date("1988-03-15"),
           houseId: "HOUSE-2023-0003",
           bankAccount: "XXXX-XXXX-9012",
@@ -190,8 +190,8 @@ async function seed() {
           district: "South West Khasi Hills",
         },
         {
-          firstName: "Sunita",
-          lastName: "Devi",
+          firstName: "Emily",
+          lastName: "Davis",
           dob: new Date("1993-11-22"),
           houseId: "HOUSE-2023-0004",
           bankAccount: "XXXX-XXXX-3456",
@@ -199,8 +199,8 @@ async function seed() {
           district: "Ri-Bhoi",
         },
         {
-          firstName: "Arun",
-          lastName: "Sharma",
+          firstName: "David",
+          lastName: "Wilson",
           dob: new Date("1985-06-10"),
           houseId: "HOUSE-2023-0005",
           bankAccount: "XXXX-XXXX-7890",
