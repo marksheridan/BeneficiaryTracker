@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   Table,
@@ -215,6 +215,33 @@ export function SanctionsTable({ onEdit }: SanctionsTableProps) {
   const { toPDF, targetRef } = usePDF({
     filename: 'sanction-report.pdf',
   });
+  
+  // Effect to refresh the installments data when the details dialog is open
+  // This ensures that when the dialog is opened after editing a sanction,
+  // the latest data is displayed
+  useEffect(() => {
+    if (isDetailsOpen && selectedSanction) {
+      // Refetch the sanction details directly from the API to get the latest data
+      fetchInstallmentsForSanction(selectedSanction.id);
+      
+      // Also get the updated sanction data
+      const fetchSanctionData = async () => {
+        try {
+          const res = await fetch(`/api/sanctions/${selectedSanction.id}`, {
+            credentials: "include",
+          });
+          if (res.ok) {
+            const sanctionData = await res.json();
+            setSelectedSanction(sanctionData);
+          }
+        } catch (error) {
+          console.error("Error fetching updated sanction data:", error);
+        }
+      };
+      
+      fetchSanctionData();
+    }
+  }, [isDetailsOpen, selectedSanction?.id]);
 
   return (
     <div>
