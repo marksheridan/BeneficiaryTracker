@@ -216,7 +216,7 @@ async function seed() {
       const [sanction1] = await db
         .insert(sanctions)
         .values({
-          beneficiaryId: rajesh.id,
+          beneficiaryId: john.id,
           schemeSubComponentId: domesticLatrines.id,
           units: 1,
           amount: 12000,
@@ -229,7 +229,7 @@ async function seed() {
       const [sanction2] = await db
         .insert(sanctions)
         .values({
-          beneficiaryId: priya.id,
+          beneficiaryId: sarah.id,
           schemeSubComponentId: publicSanitation.id,
           units: 1,
           amount: 45000,
@@ -242,7 +242,7 @@ async function seed() {
       const [sanction3] = await db
         .insert(sanctions)
         .values({
-          beneficiaryId: rajesh.id,
+          beneficiaryId: john.id,
           schemeSubComponentId: handPumps.id,
           units: 1,
           amount: 18500,
