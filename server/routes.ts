@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
+import { setupAuth, hashPassword } from "./auth";
 import { z } from "zod";
 import { 
   insertBeneficiarySchema,
@@ -430,7 +430,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If password is provided, hash it
       if (updateData.password) {
-        const { hashPassword } = require("./auth"); // Import hashPassword function
+        // Using the imported hashPassword function from auth.ts
         updateData.password = await hashPassword(updateData.password);
       }
       
