@@ -67,9 +67,12 @@ export function setupAuth(app: Express) {
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false, { message: "Invalid username or password" });
         }
-        
-        // User exists and password is correct, allow login
-        // The client-side will check for inactive status and show an appropriate message
+
+        // Enforce active status server-side
+        if (user.status !== "active") {
+          return done(null, false, { message: "Account is inactive. Please contact an administrator." });
+        }
+
         return done(null, user);
       } catch (err) {
         return done(err);
@@ -97,21 +100,24 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
-      // Determine user status:
-      // 1. If an admin is creating a user, they can specify the status
-      // 2. All self-registrations (not admin creating) should be inactive by default
+      // Determine user status and role:
+      // - Self-registrations are always inactive with staff role
+      // - Admins can specify status and role when creating users
       let userStatus = 'inactive';
-      
-      if (isAdminRequest && req.body.status) {
-        // Admin is creating a user and specified a status
-        userStatus = req.body.status;
+      let userRole = 'staff';
+
+      if (isAdminRequest) {
+        if (req.body.status) userStatus = req.body.status;
+        if (req.body.role) userRole = req.body.role;
       }
-      // All other registrations default to 'inactive'
-      
+
+      const { status: _s, role: _r, ...safeBody } = req.body;
+
       const user = await storage.createUser({
-        ...req.body,
+        ...safeBody,
         password: await hashPassword(req.body.password),
         status: userStatus,
+        role: userRole,
       });
 
       // Remove password from response

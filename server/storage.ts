@@ -117,14 +117,9 @@ export class DatabaseStorage implements IStorage {
   }
   
   async updateUser(id: number, userData: Partial<InsertUser>): Promise<User> {
-    // Update the updatedAt field
-    if (userData.updatedAt === undefined) {
-      userData.updatedAt = new Date();
-    }
-    
     const result = await db
       .update(users)
-      .set(userData)
+      .set({ ...userData, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning();
     
@@ -190,10 +185,9 @@ export class DatabaseStorage implements IStorage {
     id: number,
     beneficiary: Partial<InsertBeneficiary>
   ): Promise<Beneficiary | undefined> {
-    beneficiary.updatedAt = new Date();
     const result = await db
       .update(beneficiaries)
-      .set(beneficiary)
+      .set({ ...beneficiary, updatedAt: new Date() })
       .where(eq(beneficiaries.id, id))
       .returning();
     return result[0];
@@ -223,10 +217,9 @@ export class DatabaseStorage implements IStorage {
     id: number,
     component: Partial<InsertSchemeComponent>
   ): Promise<SchemeComponent | undefined> {
-    component.updatedAt = new Date();
     const result = await db
       .update(schemeComponents)
-      .set(component)
+      .set({ ...component, updatedAt: new Date() })
       .where(eq(schemeComponents.id, id))
       .returning();
     return result[0];
@@ -263,10 +256,9 @@ export class DatabaseStorage implements IStorage {
     id: number,
     subComponent: Partial<InsertSchemeSubComponent>
   ): Promise<SchemeSubComponent | undefined> {
-    subComponent.updatedAt = new Date();
     const result = await db
       .update(schemeSubComponents)
-      .set(subComponent)
+      .set({ ...subComponent, updatedAt: new Date() })
       .where(eq(schemeSubComponents.id, id))
       .returning();
     return result[0];
@@ -381,43 +373,20 @@ export class DatabaseStorage implements IStorage {
       countQuery = countQuery.where(eq(sanctions.status, status));
     }
     
-    // Apply search filter if provided
-    // Search will be implemented by joining with the beneficiaries table to search by beneficiary name
+    // Apply search filter by joining with beneficiaries to search by name
     if (search && search.trim() !== '') {
-      // Get beneficiaries that match the search term
       const searchText = `%${search.trim()}%`;
-      
-      // Join with beneficiaries to search by beneficiary name
-      query = db.select()
-        .from(sanctions)
-        .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
-        .where(
-          or(
-            sql`${beneficiaries.firstName} ILIKE ${searchText}`,
-            sql`${beneficiaries.lastName} ILIKE ${searchText}`,
-            sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
-          )
-        );
-      
-      // If status filter is also applied, maintain it
-      if (status && status !== 'all') {
-        query = query.where(eq(sanctions.status, status));
-      }
-      
-      // We need to execute with just the sanctions fields
-      // Instead of using select() on the query object, create a new query
-      // Create a conditions array for search conditions
+
       const searchConditions = or(
         sql`${beneficiaries.firstName} ILIKE ${searchText}`,
         sql`${beneficiaries.lastName} ILIKE ${searchText}`,
         sql`CONCAT(${beneficiaries.firstName}, ' ', ${beneficiaries.lastName}) ILIKE ${searchText}`
       );
-      
-      // If status filter is present, add it to the conditions with AND
-      const conditions = status && status !== 'all' 
+
+      const conditions = status && status !== 'all'
         ? and(searchConditions, eq(sanctions.status, status))
         : searchConditions;
-        
+
       query = db.select({
         id: sanctions.id,
         beneficiaryId: sanctions.beneficiaryId,
@@ -433,8 +402,7 @@ export class DatabaseStorage implements IStorage {
       .from(sanctions)
       .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
       .where(conditions);
-      
-      // Apply same conditions to count query - reuse the conditions we created above
+
       countQuery = db.select({ count: count() })
         .from(sanctions)
         .innerJoin(beneficiaries, eq(sanctions.beneficiaryId, beneficiaries.id))
@@ -603,10 +571,9 @@ export class DatabaseStorage implements IStorage {
     // Get all installments for this sanction
     const sanctionInstallments = await this.getSanctionInstallments(sanctionId);
     
-    // Check if we have all 3 installments and all are paid
+    // Mark completed when all installments exist and are paid
     let status = "ongoing";
-    if (sanctionInstallments.length >= 3) {
-      // Check if all installments are marked as paid
+    if (sanctionInstallments.length > 0) {
       const allPaid = sanctionInstallments.every(installment => installment.status === "paid");
       if (allPaid) {
         status = "completed";
